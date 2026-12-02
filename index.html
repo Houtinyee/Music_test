@@ -179,6 +179,54 @@ body.focus .stage { flex: 1; min-height: 0; position: relative; border: 0; borde
 body.focus #stage { position: absolute; inset: 0; height: 100%; }
 body.focus .transport { border-radius: 0; border-width: 1px 0 0; padding: 8px 12px; gap: 8px 12px; }
 body.focus .transport > select, body.focus .transport > label.chk { display: none; }
+/* ---- voice key finder ---- */
+.vread { display: grid; grid-template-columns: 1fr 1.3fr; gap: 8px; }
+.vread > div { background: var(--surface2); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.vlabel { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.vbig { font: 600 26px/1.1 var(--mono); }
+.vsub { font: 500 12px var(--mono); color: var(--muted); min-height: 15px; }
+.vneedle, .vconf { position: relative; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.vneedle::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--line2); }
+.vneedle i { position: absolute; top: 0; bottom: 0; width: 6px; margin-left: -3px; border-radius: 3px; background: var(--good); left: 50%; transition: left .08s; }
+.vneedle i.off { background: var(--accent); }
+.vconf i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+.vbars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; align-items: end; height: 96px; }
+.vbars div { display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; height: 100%; gap: 3px; }
+.vbars i { display: block; background: var(--sustain); border-radius: 3px 3px 0 0; min-height: 2px; transition: height .15s; }
+.vbars span { font: 500 10.5px var(--mono); color: var(--muted); text-align: center; }
+.vbars div.in i { background: var(--line2); }
+.vbars div.tonic i { background: var(--accent); }
+.vbars div.in span { color: var(--fg); }
+.vbars div.tonic span { color: var(--accent); font-weight: 700; }
+.vbars div.now span { text-decoration: underline; text-decoration-thickness: 2px; }
+/* ---- delay test (Practice tab): 4 count-in dots, 12 play dots, and a strip of how late each note landed ---- */
+.cal { display: flex; flex-direction: column; gap: 8px; background: var(--surface2); border-radius: 10px; padding: 10px 12px; }
+.cal-say { font: 600 16px/1.2 var(--display); min-height: 20px; }
+.cal-dots { display: flex; gap: 4px; }
+.cal-dots i { flex: 1; height: 12px; border-radius: 6px; background: var(--line); transition: background-color .08s, transform .08s; }
+.cal-dots i.count { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line2); }
+.cal-dots i.count + i:not(.count) { margin-left: 8px; }
+.cal-dots i.hit { background: var(--good); }
+.cal-dots i.count.hit, .cal-dots i.out { background: var(--line2); }
+.cal-dots i.now { transform: scaleY(1.5); }
+.cal-dots i.now:not(.hit) { background: var(--accent); }
+.cal-strip { position: relative; height: 50px; margin: 0 6px; }
+.cal-strip::before { content: ''; position: absolute; left: 0; right: 0; top: 32px; height: 1px; background: var(--line2); }
+.cal-strip > span { position: absolute; top: 14px; height: 22px; border-left: 1px dashed var(--line2); }
+.cal-strip > span.cal-zero { border-left: 2px solid var(--fg); margin-left: -1px; }
+.cal-strip em { position: absolute; top: 22px; left: 0; transform: translateX(-50%); font: 500 10.5px var(--mono); font-style: normal; color: var(--muted); white-space: nowrap; }
+.cal-strip > span.cal-mean { top: 12px; height: 24px; border-left: 2px solid var(--accent); margin-left: -1px; }
+.cal-strip > span.cal-mean em { top: -12px; color: var(--accent); font-weight: 600; font-size: 11.5px; }
+#calTicks i { position: absolute; top: 16px; width: 3px; height: 16px; margin-left: -1.5px; border-radius: 1.5px; background: var(--good); opacity: .85; }
+#calTicks i.out { background: var(--line2); }
+.cal .btn:disabled { opacity: .6; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .cal-dots i { transition: none; } }
+/* ---- streak effects: the stage frame (and the drill card) glow in the streak's colour; from "On fire" the page warms too ---- */
+.stage, #card { transition: border-color .5s, box-shadow .5s; }
+body { transition: background-color .8s; }
+body[data-streak] .stage, #card[data-streak] { border-color: var(--streak); box-shadow: 0 0 0 1px var(--streak), 0 0 24px -4px var(--streak); }
+body[data-streak="3"], body[data-streak="4"], body[data-streak="5"] { background-color: color-mix(in srgb, var(--bg) 88%, var(--streak)); }
+@media (prefers-reduced-motion: reduce) { .stage, #card, body { transition: none; } }
 </style>
 </head>
 <body>
@@ -250,6 +298,7 @@ body.focus .transport > select, body.focus .transport > label.chk { display: non
         <button role="tab" aria-selected="true" data-tab="song">Song</button>
         <button role="tab" aria-selected="false" data-tab="practice">Practice</button>
         <button role="tab" aria-selected="false" data-tab="drill">Drills</button>
+        <button role="tab" aria-selected="false" data-tab="voice">Voice</button>
       </div>
 
       <!-- SONG -->
@@ -298,8 +347,29 @@ body.focus .transport > select, body.focus .transport > label.chk { display: non
           <p class="msg" id="micMsg"></p>
           <div class="field"><label for="gate">Sensitivity floor</label><input type="range" id="gate" min="-72" max="-35" step="1" value="-60"><output id="gateVal"></output></div>
           <div class="field"><label for="tol">Timing window</label><input type="range" id="tol" min="80" max="450" step="10" value="200"><output id="tolVal"></output></div>
-          <div class="field"><label for="lat">Input delay</label><input type="range" id="lat" min="0" max="300" step="5" value="0"><output id="latVal"></output></div>
-          <p class="note">Plug in or place the mic close to the amp. The app measures the room noise by itself and listens just above it, so quiet playing works; the white tick on the meter is the level a note has to pass. Raise the sensitivity floor only if it still reacts to noise. If you are graded “late” on every note, raise Input delay to match. Single notes are graded by pitch. On guitar, chords are checked as a whole: the app listens to the strum and tells you if it hears a different chord, a wrong note or a missing one.</p>
+          <div class="field"><label for="lat">Input delay</label><input type="range" id="lat" min="0" max="500" step="5" value="0"><output id="latVal"></output></div>
+          <div class="row">
+            <button class="btn small" id="calBtn">Measure delay</button>
+            <span class="note grow">Play along with a click for 13 seconds and it sets Input delay for you.</span>
+          </div>
+          <div class="cal" id="calBox" hidden>
+            <p class="note">Listen to 4 clicks, then play one short note on each of the next 12. Go by the sound, not the dots. A palm-muted note works best.</p>
+            <b class="cal-say" id="calSay"></b>
+            <div class="cal-dots" id="calDots" aria-hidden="true"></div>
+            <div class="cal-strip" aria-hidden="true" title="How long after each click the app heard your note">
+              <span class="cal-zero" style="left: 31.25%"><em>click</em></span>
+              <span style="left: 56.25%"><em>+200</em></span>
+              <span style="left: 81.25%"><em>+400 ms</em></span>
+              <div id="calTicks"></div>
+              <span class="cal-mean" id="calMean" hidden><em></em></span>
+            </div>
+            <p class="msg" id="calMsg" aria-live="polite"></p>
+            <div class="row">
+              <button class="btn primary small" id="calUse" hidden></button>
+              <button class="btn small" id="calClose">Close</button>
+            </div>
+          </div>
+          <p class="note">Plug in or place the mic close to the amp. The app measures the room noise by itself and listens just above it, so quiet playing works; the white tick on the meter is the level a note has to pass. Raise the sensitivity floor only if it still reacts to noise. If you are graded late (or early) on nearly every note, press Measure delay, or move Input delay by hand. Single notes are graded by pitch. On guitar, chords are checked as a whole: the app listens to the strum and tells you if it hears a different chord, a wrong note or a missing one.</p>
         </div>
         <div class="group">
           <label class="chk"><input type="checkbox" id="loopOn"> <b>Loop a section</b></label>
@@ -318,6 +388,10 @@ body.focus .transport > select, body.focus .transport > label.chk { display: non
             <label for="trAcc">Only if accuracy is at least</label><input type="number" id="trAcc" min="50" max="100" step="5" value="85"><span>%</span>
           </div>
           <p class="note">Works with loops. Without the microphone it adds BPM after every pass.</p>
+        </div>
+        <div class="group">
+          <label class="chk"><input type="checkbox" id="fxOn" checked> <b>Streak effects</b></label>
+          <p class="note">Hit notes in a row and the stage lights up: it changes colour at 5, embers rise at 10, the tab catches fire at 20, the fire turns blue at 35 and the colours cycle from 50. A missed note puts it out. Works in drills too.</p>
         </div>
         <div class="group">
           <div class="field"><label for="zoom">Tab zoom</label><input type="range" id="zoom" min="60" max="220" step="5" value="110"><output id="zoomVal"></output></div>
@@ -488,6 +562,49 @@ body.focus .transport > select, body.focus .transport > label.chk { display: non
           <p class="note">Uses the strings, frets and techniques chosen above and loads the phrase into the player at 60 BPM.</p>
         </div>
       </section>
+
+      <!-- VOICE -->
+      <section class="pane" id="tab-voice">
+        <div class="group">
+          <b>Voice key finder</b>
+          <p class="note">Sing or hum and Fretline works out which key you're in. Hold each note for a moment; a few phrases are enough. Turn "Hear the tab" off so it only hears you.</p>
+          <div class="row">
+            <button class="btn primary" id="voiceBtn">Start listening</button>
+            <button class="btn" id="voiceReset">Start over</button>
+          </div>
+          <p class="msg" id="voiceMsg"></p>
+        </div>
+        <div class="group">
+          <div class="vread">
+            <div>
+              <span class="vlabel">Singing now</span>
+              <b class="vbig" id="vNote">–</b>
+              <span class="vsub" id="vCents"></span>
+              <div class="vneedle" title="Flat ← in tune → sharp"><i id="vNeedle"></i></div>
+            </div>
+            <div>
+              <span class="vlabel">Your key</span>
+              <b class="vbig" id="vKey">–</b>
+              <span class="vsub" id="vRel"></span>
+              <div class="vconf" title="How sure it is"><i id="vConf"></i></div>
+            </div>
+          </div>
+          <div class="vbars" id="vBars" aria-label="How much you sang each note"></div>
+          <p class="note" id="vAlt"></p>
+        </div>
+        <div class="group">
+          <div class="erow">
+            <label for="voiceMem">Listen to</label>
+            <select id="voiceMem">
+              <option value="10">Last 10 seconds</option>
+              <option value="30" selected>Last 30 seconds</option>
+              <option value="0">Everything since start</option>
+            </select>
+          </div>
+          <div class="row"><button class="btn small" id="voiceToEnd" disabled>Practise in this key (Endless mode)</button></div>
+          <p class="note">Major and its relative minor share the same notes (C major / A minor), so the finder goes by which note feels like home: end phrases on it and it settles faster.</p>
+        </div>
+      </section>
     </aside>
   </div>
 </div>
@@ -582,6 +699,7 @@ const S = {
   mic: { on: false },
   hear: { midi: null, cents: 0, t: 0, shown: 0 },
 };
+const V = { on: false, kf: null, lastT: 0, shown: 0, res: null, conf: 0, pend: null };
 const D = { active: false, type: 'play', card: null, t0: 0, failed: false, ok: 0, total: 0, streak: 0, ms: [], lock: false };
 let ctx = null;
 const INST = () => TC.INSTRUMENTS[S.inst];
@@ -604,7 +722,7 @@ function saveSettings() {
       endRhythm: $('#endRhythm').value, endMax: $('#endMax').value, endRests: $('#endRests').checked, endGrow: $('#endGrow').checked, countIn: S.countIn, metro: S.metro,
       tol: S.tolMs, lat: S.latMs, gate: S.gateDb, zoom: S.pxPerBeat,
       trStep: $('#trStep').value, trTarget: $('#trTarget').value, trAcc: $('#trAcc').value,
-      dMin: $('#dMin').value, dMax: $('#dMax').value,
+      dMin: $('#dMin').value, dMax: $('#dMax').value, voiceMem: $('#voiceMem').value, fx: $('#fxOn').checked,
     }));
   } catch (e) { /* storage may be unavailable */ }
 }
@@ -803,6 +921,7 @@ function setFocus(on) {
 
 function play() {
   if (!S.score || S.playing) return;
+  if (CAL.on) calStop('Stopped.');
   if (D.active) stopDrill();
   if (S.endless && S.end.over) resetEndless(); // a finished run starts over
   ensureCtx();
@@ -837,6 +956,7 @@ function pause() {
   if (S.mode === 'follow') S.cursor = Math.max(0, S.beatNow);
 }
 function restart() {
+  fxReset(FX);
   const wasPlaying = S.playing;
   S.playing = false; setPlayUi();
   if (S.endless) { recordEndless(); resetEndless(); if (wasPlaying) play(); return; }
@@ -849,7 +969,7 @@ function jumpBar(dir) {
   if (S.endless) return;
   const bars = S.score.bars;
   if (S.mode === 'wait') {
-    if (dir > 0 && S.playing && S.waitIdx < S.score.events.length) { S.grader.status[S.waitIdx] = 'missed'; S.waitIdx++; S.waitArrive = ctx.currentTime; if (S.waitIdx >= S.score.events.length) finishWait(); }
+    if (dir > 0 && S.playing && S.waitIdx < S.score.events.length) { S.grader.status[S.waitIdx] = 'missed'; fxMiss(FX); S.waitIdx++; S.waitArrive = ctx.currentTime; if (S.waitIdx >= S.score.events.length) finishWait(); }
     return;
   }
   const ref = Math.max(0, S.beatNow);
@@ -894,6 +1014,7 @@ function flashMsg(text, good, ms) { S.flash = { text, good, t: performance.now()
 
 /* ---------------- score loading ---------------- */
 function loadScore(score, title) {
+  fxReset(FX);
   S.playing = false; setPlayUi();
   if (S.endless) { S.endless = false; S.userScore = null; $('#mode').value = 'follow'; S.mode = 'follow'; $('#endCard').hidden = true; }
   score.title = title || score.title || 'Untitled';
@@ -958,6 +1079,7 @@ function resetEndless() {
   S.score = sc; S.grader = new TC.Grader(sc.events);
   S.barSet = new Set(); S.barSynced = 0;
   S.end = { hits: 0, misses: 0, streak: 0, best: 0, peak: S.bpm, missRun: 0, over: false, recorded: false };
+  fxReset(FX);
   $('#enState').textContent = '';
   S.fretCount = clamp(S.endOpts.fretMax + 2, 12, 20);
   S.cursor = 0; S.beatNow = 0;
@@ -989,6 +1111,7 @@ function leaveEndless() {
   S.cursor = 0; S.beatNow = 0;
 }
 function applyMode() {
+  fxReset(FX);
   const v = $('#mode').value;
   S.playing = false; setPlayUi();
   if (S.endless && v !== 'endless') leaveEndless();
@@ -1072,11 +1195,13 @@ function disableMic() {
   m.stream.getTracks().forEach((t) => t.stop());
   try { m.src.disconnect(); } catch (e) { /* ignore */ }
   m.on = false;
+  if (CAL.on) calStop('Stopped: the microphone is off.');
   $('#micBtn').textContent = 'Enable microphone';
   $('#micState').textContent = 'Off';
   $('#hear').classList.add('off');
   $('#hearNote').textContent = 'Mic off'; $('#hearCents').textContent = ''; $('#meterFill').style.width = '0';
   $('#micMsg').textContent = '';
+  if (V.on) voiceStop();
 }
 
 function configureAnalyser() {
@@ -1121,6 +1246,7 @@ function micPoll() {
   const sharper = rms > gate && hf > floorHf * 2.6 + gate * 0.25 && hfHist.length >= 2;
   if (rms > gate && (louder || sharper) && now - m.lastOnset > gap) {
     m.lastOnset = now;
+    if (CAL.on) calHeard(now);
     const target = targetAt(now);
     const one = target && !TC.isChord(target) ? target.notes[0] : null;
     m.cand = { t: now, freqs: [], chord: chordTargetAt(now),
@@ -1203,6 +1329,7 @@ function micPoll() {
     } else m.track = null;
   }
 
+  if (V.on) voiceFeed(buf, n, rms, gate, now);
   if (pitch) {
     const mf = TC.freqToMidi(pitch.freq);
     S.hear = { midi: Math.round(mf), cents: Math.round((mf - Math.round(mf)) * 100), t: performance.now(), shown: S.hear.shown };
@@ -1261,6 +1388,7 @@ function onMicChord(c) {
     if (r.type === 'hit') {
       const ms = Math.round(r.delta * 60 / S.bpm * 1000);
       flashMsg(r.result.expected + ' ✓ ' + (Math.abs(ms) < 40 ? 'on time' : (ms > 0 ? 'late ' : 'early ') + Math.abs(ms) + ' ms'), true);
+      fxHit(FX, r.idx);
       if (S.endless) endHit();
     } else if (r.type === 'wrong') flashMsg(chordFeedback(r.result), false, 1500);
     else flashMsg('Extra strum', false);
@@ -1270,11 +1398,11 @@ function onMicChord(c) {
     const r = TC.judgeChord(c.heard, ev.notes);
     S.hearChord = { name: r.heard, t: performance.now() };
     if (r.hit) {
-      S.grader.status[S.waitIdx] = 'hit'; S.grader.delta[S.waitIdx] = 0;
+      S.grader.status[S.waitIdx] = 'hit'; S.grader.delta[S.waitIdx] = 0; fxHit(FX, S.waitIdx);
       S.waitIdx++; S.waitArrive = c.t;
       flashMsg(r.expected + ' ✓', true);
       if (S.waitIdx >= S.score.events.length) finishWait();
-    } else { S.waitWrong++; flashMsg(chordFeedback(r), false, 1500); }
+    } else { S.waitWrong++; fxMiss(FX); flashMsg(chordFeedback(r), false, 1500); }
   }
 }
 
@@ -1292,6 +1420,7 @@ function onMicNote(n) {
       const when = Math.abs(ms) < 40 ? 'on time' : (ms > 0 ? 'late ' : 'early ') + Math.abs(ms) + ' ms';
       const hitNote = S.score.events[r.idx].notes[0];
       flashMsg(n.bend ? bendText(n.bend) + ', ' + when : hitNote.ghost ? 'Ghost note ✓ ' + when : (n.legato ? 'Legato ✓ ' : '') + (n.legato ? when : when[0].toUpperCase() + when.slice(1)), true);
+      fxHit(FX, r.idx);
       if (S.endless) endHit();
     } else if (r.type === 'wrong') flashMsg(n.bend && !n.bend.ok ? bendText(n.bend) : 'Heard ' + TC.midiName(n.midi), false, n.bend ? 1500 : 900);
     else flashMsg('Extra note ' + TC.midiName(n.midi), false);
@@ -1299,12 +1428,125 @@ function onMicNote(n) {
     const ev = S.score.events[S.waitIdx];
     if (!ev || n.t <= S.waitArrive + 0.05) return;
     if (TC.Grader.matches(ev, n.midi)) {
-      S.grader.status[S.waitIdx] = 'hit'; S.grader.delta[S.waitIdx] = 0;
+      S.grader.status[S.waitIdx] = 'hit'; S.grader.delta[S.waitIdx] = 0; fxHit(FX, S.waitIdx);
       S.waitIdx++; S.waitArrive = n.t;
       if (n.bend) flashMsg(bendText(n.bend), true);
       if (S.waitIdx >= S.score.events.length) finishWait();
-    } else if (n.midi != null) { S.waitWrong++; flashMsg(n.bend && !n.bend.ok ? bendText(n.bend) : 'Heard ' + TC.midiName(n.midi), false, n.bend ? 1500 : 900); }
+    } else if (n.midi != null) { S.waitWrong++; fxMiss(FX); flashMsg(n.bend && !n.bend.ok ? bendText(n.bend) : 'Heard ' + TC.midiName(n.midi), false, n.bend ? 1500 : 900); }
   }
+}
+
+/* ---------------- delay test ("Measure delay") ----------------
+   4 clicks to listen to, then 12 to play along with. Every onset the mic pipeline finds (the same detector that
+   grades, so the test measures exactly the lag grading sees) is matched to its click, and TC.measureDelay turns
+   the offsets into the Input delay. The dots light when each click is heard, after the output latency the browser
+   reports, so they line up with the sound rather than run ahead of it. */
+const CAL_BEAT = 0.8, CAL_COUNT = 4, CAL_PLAY = 12, CAL_EARLY = 0.25, CAL_LATE = 0.55, CAL_MIN_HITS = 8;
+const CAL_FROM = -250, CAL_SPAN = 800; // the strip shows -250 .. +550 ms around the click
+const CAL = { on: false, starting: false, clicks: [], onsets: [], next: 0, beat: -2, timer: null };
+const calX = (ms) => clamp(((ms - CAL_FROM) / CAL_SPAN) * 100, 0, 100) + '%';
+const outLatency = () => (ctx ? (ctx.outputLatency || 0) + (ctx.baseLatency || 0) : 0);
+function calSay(text, cls) { const m = $('#calMsg'); m.className = 'msg' + (cls ? ' ' + cls : ''); m.textContent = text; }
+async function calStart() {
+  if (CAL.starting) return;
+  if (S.playing) pause();
+  if (D.active) stopDrill();
+  $('#calBox').hidden = false;
+  $('#calUse').hidden = true; $('#calMean').hidden = true; $('#calTicks').textContent = ''; $('#calDots').textContent = '';
+  calSay('');
+  if (!S.mic.on) {
+    CAL.starting = true;
+    $('#calSay').textContent = 'Turning the microphone on…';
+    await enableMic();
+    CAL.starting = false;
+    if (!S.mic.on) { $('#calSay').textContent = ''; calSay('The test needs the microphone (see the message above).', 'err'); return; }
+  }
+  ensureCtx();
+  const t0 = ctx.currentTime + 0.6;
+  CAL.clicks = Array.from({ length: CAL_COUNT + CAL_PLAY }, (_, k) => t0 + k * CAL_BEAT);
+  CAL.onsets = []; CAL.next = 0; CAL.beat = -2; CAL.on = true;
+  $('#calDots').innerHTML = CAL.clicks.map((_, k) => (k < CAL_COUNT ? '<i class="count"></i>' : '<i></i>')).join('');
+  $('#calBtn').textContent = 'Stop test';
+  clearInterval(CAL.timer);
+  CAL.timer = setInterval(calTick, 20);
+  calTick();
+}
+function calTick() {
+  if (!CAL.on) return;
+  const now = ctx.currentTime, cl = CAL.clicks;
+  while (CAL.next < cl.length && cl[CAL.next] < now + 0.15) {
+    if (cl[CAL.next] >= now - 0.01) click(Math.max(cl[CAL.next], now), CAL.next % 4 === 0);
+    CAL.next++;
+  }
+  const heard = now - outLatency();
+  let b = -1;
+  while (b + 1 < cl.length && cl[b + 1] <= heard) b++;
+  if (b !== CAL.beat) {
+    CAL.beat = b;
+    const dots = $('#calDots').children;
+    for (let k = 0; k < dots.length; k++) dots[k].classList.toggle('now', k === b);
+    $('#calSay').textContent = b < 0 ? 'Get ready…'
+      : b < CAL_COUNT - 1 ? 'Listen… ' + (b + 1)
+      : b === CAL_COUNT - 1 ? 'Listen… ' + CAL_COUNT + ', then play'
+      : 'Play! ' + (b - CAL_COUNT + 1) + ' of ' + CAL_PLAY;
+  }
+  if (now > cl[cl.length - 1] + CAL_LATE + 0.05) calFinish();
+}
+/* An onset from micPoll: light the dot of the click it belongs to and put a tick on the strip (first onset per click only, as in TC.measureDelay). */
+function calHeard(t) {
+  CAL.onsets.push(t);
+  const k = CAL.clicks.findIndex((c) => t - c >= -CAL_EARLY && t - c < CAL_LATE);
+  const dot = k >= 0 ? $('#calDots').children[k] : null;
+  if (!dot || dot.classList.contains('hit')) return;
+  dot.classList.add('hit');
+  if (k < CAL_COUNT) return;
+  const i = document.createElement('i');
+  i.style.left = calX((t - CAL.clicks[k]) * 1000); i.dataset.k = k - CAL_COUNT;
+  $('#calTicks').appendChild(i);
+}
+function calHalt() {
+  clearInterval(CAL.timer); CAL.on = false;
+  [...$('#calDots').children].forEach((d) => d.classList.remove('now'));
+}
+function calStop(text) {
+  calHalt();
+  $('#calSay').textContent = text || '';
+  $('#calBtn').textContent = 'Measure delay';
+}
+function calFinish() {
+  calHalt();
+  $('#calSay').textContent = 'Done';
+  $('#calBtn').textContent = 'Try again';
+  const r = TC.measureDelay(CAL.clicks.slice(CAL_COUNT), CAL.onsets, { early: CAL_EARLY, late: CAL_LATE, minHits: CAL_MIN_HITS });
+  // clicks heard during the count-in, all at the same moment: the speakers are leaking into the mic
+  const leak = TC.measureDelay(CAL.clicks.slice(0, CAL_COUNT), CAL.onsets, { early: CAL_EARLY, late: CAL_LATE, minHits: 3, minCut: 0.015 });
+  [...$('#calTicks').children].forEach((i) => i.classList.toggle('out', !r.inlier[Number(i.dataset.k)]));
+  const dots = $('#calDots').children;
+  r.inlier.forEach((ok, j) => { if (!ok && r.offsets[j] != null) dots[CAL_COUNT + j].classList.replace('hit', 'out'); });
+  if (!r.ok) {
+    calSay(r.heard < CAL_MIN_HITS
+      ? (r.heard ? 'Heard only ' + r.heard + ' of ' + CAL_PLAY + ' notes. ' : 'No notes heard. ') + 'Check that the level meter moves when you play, move the mic closer or play a little harder, then try again.'
+      : 'Your notes were too spread out to measure. Try again with one short note right on each click.', 'err');
+    return;
+  }
+  const v = clamp(Math.round(r.ms / 5) * 5, 0, 500);
+  $('#calMean').hidden = false; $('#calMean').style.left = calX(r.ms); $('#calMean em').textContent = (r.ms < 0 || r.ms > 500 ? Math.round(r.ms) : v) + ' ms';
+  let txt = r.ms < 0
+    ? 'You played about ' + Math.round(-r.ms) + ' ms ahead of the click, so there is no delay to make up.'
+    : 'Your notes reach the app about ' + v + ' ms after the click (they varied by ±' + Math.round(r.sd) + ' ms; ' + r.hits + ' of ' + CAL_PLAY + ' counted).';
+  if (r.ms > 500) txt += ' That is past the 500 ms the setting goes to; wired headphones or speakers have much less delay than Bluetooth.';
+  if (r.quality === 'rough') txt += ' The notes were spread out, so this is a rough value; another go may tighten it.';
+  if (leak.ok && leak.sd <= 12) txt += ' The mic also hears the click from your speakers, which can trip the note detection while you practise; headphones avoid that.';
+  if (v === S.latMs) txt += ' That is already your setting.';
+  calSay(txt);
+  const use = $('#calUse');
+  if (v !== S.latMs) { use.hidden = false; use.disabled = false; use.dataset.v = v; use.textContent = 'Use ' + v + ' ms'; }
+}
+function calUse() {
+  const use = $('#calUse'), v = Number(use.dataset.v);
+  $('#lat').value = v;
+  $('#lat').dispatchEvent(new Event('input')); // updates the label, S.latMs and the saved settings
+  use.disabled = true; use.textContent = 'Input delay set to ' + v + ' ms';
 }
 
 /* ---------------- drawing ---------------- */
@@ -1331,6 +1573,278 @@ function curIndex() {
   return S.mode === 'wait' ? S.waitIdx : lowerBound(evs, S.beatNow - 0.05);
 }
 
+/* ---------------- streak effects ----------------
+   Hits in a row (TC.Streak) light up the stage. At 5 it takes on a colour and sparks fly off each hit,
+   at 10 embers rise, at 20 the bottom of the tab catches fire, at 35 the fire turns blue, at 50 the colours cycle.
+   A miss puts it out in a puff of smoke. The colour and fire sit behind the notes (the note pills are opaque),
+   so the tab stays readable; only the sparks and rings are drawn on top, and they last well under a second. */
+const darkMq = matchMedia('(prefers-color-scheme: dark)');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const FX_MAX = matchMedia('(pointer: coarse)').matches ? 160 : 400; // particles alive at once
+const FX_PAL = { // per tier: the frame / counter colour, the colour the stage turns, and the flame from young to old
+  dark: [null,
+    { frame: [242, 162, 74], tint: [40, 27, 12], flame: [[255, 236, 170], [255, 176, 72], [240, 96, 30], [110, 28, 10]] },
+    { frame: [255, 122, 26], tint: [50, 22, 10], flame: [[255, 230, 150], [255, 150, 40], [250, 80, 20], [120, 22, 8]] },
+    { frame: [255, 78, 34], tint: [62, 15, 10], flame: [[255, 244, 190], [255, 165, 55], [255, 72, 22], [140, 18, 10]] },
+    { frame: [88, 182, 255], tint: [10, 26, 56], flame: [[240, 252, 255], [150, 220, 255], [60, 135, 255], [40, 30, 140]] },
+  ],
+  light: [null,
+    { frame: [196, 96, 10], tint: [253, 239, 222], flame: [[255, 200, 110], [248, 150, 50], [226, 90, 24], [160, 46, 12]] },
+    { frame: [226, 92, 16], tint: [252, 228, 208], flame: [[255, 190, 95], [246, 132, 40], [226, 74, 20], [160, 36, 10]] },
+    { frame: [214, 52, 26], tint: [251, 216, 204], flame: [[255, 180, 90], [244, 116, 36], [222, 58, 22], [150, 24, 10]] },
+    { frame: [30, 120, 210], tint: [216, 232, 251], flame: [[150, 210, 255], [80, 155, 245], [40, 95, 215], [40, 30, 140]] },
+  ],
+};
+function hsl(h, s, l) { // -> [r, g, b]
+  h = (((h % 360) + 360) % 360) / 360; s /= 100; l /= 100;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n) => { const k = (n + h * 12) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+  return [f(0), f(8), f(4)];
+}
+const rainbowPal = (h, dark) => (dark
+  ? { frame: hsl(h, 90, 62), tint: hsl(h, 55, 13), flame: [hsl(h + 40, 100, 88), hsl(h + 20, 100, 66), hsl(h, 95, 52), hsl(h - 25, 80, 26)] }
+  : { frame: hsl(h, 75, 42), tint: hsl(h, 80, 92), flame: [hsl(h + 40, 100, 75), hsl(h + 20, 95, 60), hsl(h, 85, 48), hsl(h - 25, 75, 30)] });
+const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+const hexCache = new Map();
+function hexRgb(s) {
+  let c = hexCache.get(s);
+  if (c) return c;
+  let x = String(s || '').trim().replace('#', '');
+  if (x.length === 3) x = x.replace(/./g, '$&$&');
+  c = /^[0-9a-f]{6}$/i.test(x) ? [parseInt(x.slice(0, 2), 16), parseInt(x.slice(2, 4), 16), parseInt(x.slice(4, 6), 16)] : [128, 128, 128];
+  hexCache.set(s, c);
+  return c;
+}
+/* The palette at a level between tiers (2.4 = most of the way from "Heating up" to "On fire"). */
+function fxPal(fx, L, dark) {
+  const P = dark ? FX_PAL.dark : FX_PAL.light;
+  const at = (t) => (t >= 5 ? rainbowPal(fx.hue, dark) : P[Math.max(1, t)]);
+  const lo = Math.floor(L), f = L - lo;
+  const a = at(lo);
+  if (f < 0.001 || lo >= 5) return a;
+  const b = at(lo + 1);
+  return { frame: mix3(a.frame, b.frame, f), tint: mix3(a.tint, b.tint, f), flame: a.flame.map((c, i) => mix3(c, b.flame[i], f)) };
+}
+const flameAt = (fl, age) => { const x = Math.min(2.999, age * 3), i = Math.floor(x); return mix3(fl[i], fl[i + 1], x - i); };
+/* Soft round glows, one small canvas per colour, so a flame is one drawImage instead of a gradient. */
+const fxSprites = new Map();
+function fxSprite(c) {
+  const q = [c[0] >> 4, c[1] >> 4, c[2] >> 4], key = (q[0] << 8) | (q[1] << 4) | q[2];
+  let s = fxSprites.get(key);
+  if (s) return s;
+  if (fxSprites.size > 600) fxSprites.clear();
+  s = document.createElement('canvas'); s.width = s.height = 32;
+  const g = s.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16), cc = q.map((v) => v * 17);
+  gr.addColorStop(0, rgba(cc, 1)); gr.addColorStop(0.35, rgba(cc, 0.6)); gr.addColorStop(1, rgba(cc, 0));
+  g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+  fxSprites.set(key, s);
+  return s;
+}
+
+function makeFx() {
+  return { streak: new TC.Streak(), level: 0, pulse: 0, t: 0, last: 0, hue: 20, parts: [], hits: [], up: null, lost: null, smoke: 0, accE: 0, accF: 0, css: null };
+}
+const FX = makeFx();  // the scrolling tab
+const FXC = makeFx(); // the drill card
+const fxOn = () => { const el = $('#fxOn'); return !el || el.checked; };
+/* A hit: `where` is whatever the drawing code needs to put the sparks on the note (an event index, a drill card). */
+function fxHit(fx, where) {
+  const r = fx.streak.hit();
+  fx.lost = null;
+  if (!fxOn()) return;
+  fx.pulse = 1;
+  if (r.tier) fx.hits.push(where); // sparks once there is a streak to show off
+  if (r.up) fx.up = { tier: r.tier, name: fx.streak.name, t: fx.t, rung: false };
+}
+function fxMiss(fx) {
+  const r = fx.streak.miss();
+  fx.up = null; fx.hits.length = 0;
+  if (r.tier && fxOn()) { fx.lost = { n: r.lost, t: fx.t }; fx.smoke = Math.min(3, r.tier); }
+}
+function fxReset(fx) { fx.streak.reset(); fx.up = null; fx.lost = null; fx.hits.length = 0; } // a fresh start: the effects just fade
+const fxBusy = (fx) => fx.level > 0.002 || fx.parts.length > 0 || fx.hits.length > 0 || fx.pulse > 0.01 || fx.smoke > 0 || (fx.lost && fx.t - fx.lost.t < 1.4) || (fx.up && fx.t - fx.up.t < 1.5);
+
+/* Advance the effects by one frame: ease the level toward the streak's tier, move particles, spawn embers and flames. */
+function fxStep(fx, w, h) {
+  const now = performance.now() / 1000;
+  const dt = fx.last ? Math.min(0.05, Math.max(0, now - fx.last)) : 0.016;
+  fx.last = now; fx.t += dt;
+  const target = fxOn() ? fx.streak.tier : 0;
+  fx.level += (target - fx.level) * (1 - Math.exp(-dt * (target > fx.level ? 3 : 5)));
+  if (Math.abs(target - fx.level) < 0.002) fx.level = target;
+  fx.pulse *= Math.exp(-dt * 7);
+  if (fx.level > 4) fx.hue = (fx.hue + dt * 45) % 360;
+  const P = fx.parts;
+  for (let i = P.length - 1; i >= 0; i--) {
+    const p = P[i];
+    p.age += dt / p.life;
+    if (p.age >= 1 || p.y < -40) { P[i] = P[P.length - 1]; P.pop(); continue; }
+    p.vy += p.g * dt;
+    p.x += (p.vx + (p.wob ? Math.sin(fx.t * p.wf + p.ph) * p.wob : 0)) * dt;
+    p.y += p.vy * dt;
+  }
+  if (reduceMotion.matches) { P.length = 0; fx.smoke = 0; fx.accE = fx.accF = 0; return; }
+  const ws = Math.max(0.35, w / 900), sc = clamp(h / 290, 0.5, 1.8), R = Math.random;
+  if (fx.smoke) { // the fire goes out
+    for (let i = Math.round(16 * fx.smoke * ws); i > 0 && P.length < FX_MAX + 60; i--) {
+      P.push({ k: 'smoke', x: R() * w, y: h - R() * 30 * sc, vx: (R() - 0.5) * 20, vy: -(18 + R() * 30) * sc, g: -6, life: 1.3 + R(), r: (16 + R() * 20) * sc, age: 0, wob: 8, wf: 1 + R(), ph: R() * 7 });
+    }
+    fx.smoke = 0;
+  }
+  const ei = clamp(fx.level - 1, 0, 1), fi = clamp(fx.level - 2, 0, 1), hot = clamp(fx.level - 3, 0, 2);
+  fx.accE += dt * 12 * ei * (1 + 0.4 * hot) * ws;
+  fx.accF += dt * 230 * fi * (1 + 0.25 * hot) * ws;
+  for (; fx.accE >= 1; fx.accE--) {
+    if (P.length >= FX_MAX) { fx.accE = 0; break; }
+    P.push({ k: 'ember', x: R() * w, y: h + 4, vx: (R() - 0.5) * 16, vy: -(25 + R() * 45) * sc, g: -8, life: 2.2 + R() * 2.5, r: 1.1 + R() * 1.6, age: 0, wob: 16, wf: 1 + R() * 2, ph: R() * 7 });
+  }
+  for (; fx.accF >= 1; fx.accF--) {
+    if (P.length >= FX_MAX) { fx.accF = 0; break; }
+    const x = R() * w, nz = 0.55 + 0.25 * Math.sin(x * 0.011 + fx.t * 1.9) + 0.2 * Math.sin(x * 0.029 - fx.t * 2.7); // tongues that move
+    P.push({ k: 'flame', x, y: h + 8, vx: (R() - 0.5) * 18, vy: -(45 + 95 * nz * (1 + 0.3 * hot)) * sc, g: -60 * sc, life: 0.4 + R() * 0.45, r: (9 + R() * 11) * sc * (0.7 + 0.6 * nz), age: 0, wob: 22, wf: 4 + R() * 5, ph: R() * 7 });
+  }
+}
+/* Sparks flying off the notes just hit ([[x, y], …], one point per string). */
+function fxBurst(fx, pts) {
+  if (reduceMotion.matches || !pts.length) return;
+  const tier = Math.max(1, fx.streak.tier), per = Math.max(2, Math.round((5 + 2 * tier) / Math.sqrt(pts.length))), R = Math.random;
+  for (const [x, y] of pts) {
+    for (let i = 0; i < per && fx.parts.length < FX_MAX + 80; i++) {
+      const a = -Math.PI / 2 + (R() - 0.5) * Math.PI * 1.2, sp = 80 + R() * (140 + 30 * tier);
+      fx.parts.push({ k: 'spark', front: true, x, y, vx: Math.cos(a) * sp - 50, vy: Math.sin(a) * sp, g: 480, life: 0.3 + R() * 0.35, r: 1.4 + R() * 1.2, age: 0 });
+    }
+  }
+}
+function fxRing(fx, x, y, R) { if (!reduceMotion.matches) fx.parts.push({ k: 'ring', front: true, x, y, vx: 0, vy: 0, g: 0, life: 0.7, r: R, age: 0 }); }
+/* The page frame: the stage border (and on the hotter tiers the page itself) take the streak's colour (CSS in the <style>). */
+function fxFrame(fx, el, dark) {
+  const tier = fxOn() ? fx.streak.tier : 0;
+  const key = !tier ? 0 : (dark ? 'd' : 'l') + tier + (tier >= 5 ? ':' + Math.round(fx.hue / 12) : '');
+  if (key === fx.css) return;
+  fx.css = key;
+  if (!tier) { delete el.dataset.streak; return; }
+  el.dataset.streak = String(tier);
+  el.style.setProperty('--streak', rgba(fxPal(fx, tier, dark).frame, 1));
+}
+/* The playhead glows in the streak's colour, brighter on each hit. Null with no streak. */
+function fxPlayhead(fx, C, dark) {
+  if (fx.level < 0.02) return null;
+  const k = Math.min(1, fx.level), pal = fxPal(fx, Math.max(1, fx.level), dark);
+  return { color: rgba(mix3(hexRgb(C.accent), pal.frame, k), 1), blur: reduceMotion.matches ? 0 : (4 + 8 * Math.min(1, fx.level / 3) + 14 * fx.pulse) * k };
+}
+/* Behind the notes: the stage colour, the glow and fire along the bottom, smoke, the streak counter and the tier-up banner.
+   o: { cx, cy, maxW, maxH, labelW } where the counter goes (labelW: room for the tier name under it), bx the banner's centre. */
+function fxBack(fx, g, w, h, C, dark, o) {
+  const L = fx.level, lostAge = fx.lost ? (fx.t - fx.lost.t) / 1.3 : 1;
+  if (L < 0.003 && !fx.parts.length && lostAge >= 1) return;
+  const pal = fxPal(fx, Math.max(1, L), dark), k = Math.min(1, L), stage = hexRgb(C.stage), motion = !reduceMotion.matches;
+  if (k > 0.002) { // the stage turns the streak's colour, deepest at the bottom where the fire is
+    const s = k * (0.6 + 0.1 * clamp(L - 1, 0, 4));
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, rgba(mix3(stage, pal.tint, s * 0.55), 1));
+    gr.addColorStop(1, rgba(mix3(stage, pal.tint, s), 1));
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  }
+  const glowA = (clamp(L - 1, 0, 1) * 0.22 + (motion ? fx.pulse * 0.1 * k : 0)) * (dark ? 1 : 0.6);
+  if (glowA > 0.003) { // a warm glow rising from the bottom edge, which also beats with each hit
+    const gh = h * 0.55, gr = g.createLinearGradient(0, h, 0, h - gh);
+    gr.addColorStop(0, rgba(pal.flame[2], glowA)); gr.addColorStop(1, rgba(pal.flame[2], 0));
+    g.fillStyle = gr; g.fillRect(0, h - gh, w, gh);
+  }
+  const upAge = fx.up ? (fx.t - fx.up.t) : 9;
+  if (upAge < 0.5) { g.fillStyle = rgba(pal.frame, (1 - upAge / 0.5) * 0.16); g.fillRect(0, 0, w, h); } // tier-up flash
+  if (fx.parts.length) {
+    const ei = clamp(L - 1, 0, 1), fi = clamp(L - 2, 0, 1);
+    g.save();
+    for (const p of fx.parts) { // smoke darkens, so it goes on normally
+      if (p.k !== 'smoke') continue;
+      const a = (p.age < 0.15 ? p.age / 0.15 : 1) * (1 - p.age) * (dark ? 0.16 : 0.12), r = p.r * (1 + p.age);
+      g.globalAlpha = a; g.drawImage(fxSprite(dark ? [150, 150, 160] : [120, 120, 130]), p.x - r, p.y - r, 2 * r, 2 * r);
+    }
+    g.globalCompositeOperation = dark ? 'lighter' : 'multiply'; // fire adds light on a dark stage, and burns into a light one
+    for (const p of fx.parts) {
+      if (p.k === 'flame' && fi > 0) { // a glow stretched upward, like a tongue of flame
+        const rw = p.r * (1 - 0.6 * p.age), rh = rw * 1.8;
+        g.globalAlpha = fi * Math.pow(1 - p.age, 1.2) * (dark ? 0.5 : 0.6);
+        g.drawImage(fxSprite(flameAt(pal.flame, p.age)), p.x - rw, p.y - rh * 0.6, 2 * rw, 2 * rh);
+      } else if (p.k === 'ember' && ei > 0) {
+        const r = p.r * 3;
+        g.globalAlpha = ei * (1 - p.age) * (0.6 + 0.4 * Math.sin(fx.t * 9 + p.ph)) * (dark ? 1 : 0.8);
+        g.drawImage(fxSprite(dark ? pal.flame[1] : pal.flame[2]), p.x - r, p.y - r, 2 * r, 2 * r);
+      }
+    }
+    g.restore();
+  }
+  // the streak counter, large and faint, where the played notes go
+  let num = 0, label = '', col = pal.frame, alpha = 0, dx = 0, dy = 0, scale = 1;
+  if (lostAge < 1) {
+    num = fx.lost.n; label = 'STREAK LOST'; col = hexRgb(C.bad); alpha = (1 - lostAge) * (dark ? 0.5 : 0.42);
+    if (motion) { dx = lostAge < 0.25 ? Math.sin(lostAge * 90) * 6 * (1 - lostAge * 4) : 0; dy = lostAge * lostAge * 40; }
+  } else if (fx.streak.tier && L > 0.02) {
+    num = fx.streak.n; label = fx.streak.name.toUpperCase(); alpha = (dark ? 0.28 : 0.22) * k;
+    if (motion) scale = 1 + 0.2 * fx.pulse;
+  }
+  if (alpha > 0.004 && o.maxW > 20) {
+    g.save();
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    let size = Math.min(o.maxH * 0.62, 96);
+    g.font = '700 ' + size + 'px ' + DISPLAY;
+    const tw = g.measureText(String(num)).width;
+    if (tw > o.maxW * 0.92) size *= (o.maxW * 0.92) / tw;
+    const ls = clamp(size * 0.15, 9, 13);
+    const y0 = o.cy - ls * 0.6 + dy;
+    g.save();
+    g.translate(o.cx + dx, y0); g.scale(scale, scale);
+    g.font = '700 ' + size + 'px ' + DISPLAY; g.fillStyle = rgba(col, alpha);
+    g.fillText(String(num), 0, 0);
+    g.restore();
+    g.translate(o.cx + dx, y0 + size * 0.5 + ls);
+    if (motion && upAge < 0.6) { const ss = 1 + 0.35 * (1 - upAge / 0.6); g.scale(ss, ss); } // the new tier's name pops
+    g.font = '700 ' + ls + 'px ' + MONO;
+    const lw = g.measureText(label).width;
+    const lmax = o.labelW || o.maxW;
+    if (lw > lmax) g.font = '700 ' + Math.max(7, (ls * lmax) / lw) + 'px ' + MONO;
+    g.fillStyle = rgba(col, Math.min(0.9, alpha * 2.8));
+    g.fillText(label, 0, 0);
+    g.restore();
+  }
+  if (fx.up && upAge < 1.5) { // the tier's name, big and brief, behind the tab
+    const a = upAge / 1.5, txt = fx.up.name.toUpperCase() + (fx.up.tier >= 3 ? '!' : '');
+    const env = a < 0.08 ? a / 0.08 : 1 - (a - 0.08) / 0.92;
+    g.save();
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    let size = Math.min(64, o.maxH * 0.45);
+    g.font = '700 ' + size + 'px ' + DISPLAY;
+    const tw = g.measureText(txt).width;
+    if (tw > w * 0.9) size *= (w * 0.9) / tw;
+    g.translate(o.bx, o.cy);
+    if (motion) { const s = 0.88 + 0.14 * (1 - Math.pow(1 - a, 3)); g.scale(s, s); }
+    g.font = '700 ' + size + 'px ' + DISPLAY; g.fillStyle = rgba(pal.frame, env * (dark ? 0.42 : 0.34));
+    g.fillText(txt, 0, 0);
+    g.restore();
+  }
+}
+/* On top of the notes: sparks and tier-up rings (short-lived). */
+function fxFront(fx, g, dark) {
+  if (!fx.parts.length) return;
+  const pal = fxPal(fx, Math.max(1, fx.level), dark), c0 = dark ? pal.flame[0] : pal.flame[1], c1 = dark ? pal.flame[2] : pal.flame[3];
+  g.save();
+  g.globalCompositeOperation = dark ? 'lighter' : 'source-over'; g.lineCap = 'round';
+  for (const p of fx.parts) {
+    if (!p.front) continue;
+    if (p.k === 'spark') {
+      g.strokeStyle = rgba(mix3(c0, c1, p.age), 1 - p.age); g.lineWidth = p.r;
+      g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * 0.03, p.y - p.vy * 0.03); g.stroke();
+    } else if (p.k === 'ring') {
+      const e = 1 - Math.pow(1 - p.age, 3);
+      g.strokeStyle = rgba(pal.frame, (1 - p.age) * 0.7); g.lineWidth = 1 + 3 * (1 - p.age);
+      g.beginPath(); g.arc(p.x, p.y, 8 + e * p.r, 0, 7); g.stroke();
+    }
+  }
+  g.restore();
+}
+
 function drawStage() {
   const { g, w, h } = sizeCanvas($('#stage'));
   const C = colors;
@@ -1345,6 +1859,20 @@ function drawStage() {
   const xOf = (b) => playX + (b - S.beatNow) * px;
   const b0 = S.beatNow - playX / px - 1.5, b1 = S.beatNow + (w - playX) / px + 1.5;
 
+  // streak effects behind everything; sparks start from the notes just hit
+  const dark = darkMq.matches, midY = (top + ys(n - 1)) / 2;
+  fxStep(FX, w, h);
+  fxFrame(FX, document.body, dark);
+  for (const idx of FX.hits.splice(0)) {
+    const e = sc.events[idx];
+    if (e) fxBurst(FX, e.notes.map((q) => [xOf(e.beat), ys(q.s)]));
+  }
+  if (FX.up && !FX.up.rung) { FX.up.rung = true; fxRing(FX, playX, midY, Math.max(140, (ys(n - 1) - top) * 0.8)); }
+  fxBack(FX, g, w, h, C, dark, { cx: (26 + playX) / 2, cy: midY, maxW: playX - 34, labelW: playX - 30, maxH: ys(n - 1) - top, bx: w / 2 });
+
+  // the tab slides off under the string names: clip it there, so the stage's colour (and fire) shows behind the names
+  g.save();
+  g.beginPath(); g.rect(26, 0, w - 26, h); g.clip();
   if (loopActive()) {
     const [a, b] = loopRange();
     g.fillStyle = C.loop; g.fillRect(xOf(a), top - 26, xOf(b) - xOf(a), ys(n - 1) - top + 52);
@@ -1483,16 +2011,20 @@ function drawStage() {
     }
   }
 
+  g.restore();
   // string names pinned at the left edge
-  g.fillStyle = C.stage; g.fillRect(0, top - 14, 26, ys(n - 1) - top + 44);
-  g.fillStyle = C.muted; g.font = '500 12px ' + MONO; g.textAlign = 'center';
+  g.fillStyle = C.muted; g.font = '500 12px ' + MONO; g.textAlign = 'center'; g.textBaseline = 'middle';
   for (let i = 0; i < n; i++) g.fillText(strName(sc.tuning, i), 13, ys(i));
 
-  // playhead
-  g.strokeStyle = C.accent; g.lineWidth = 2.5;
+  // playhead (on a streak it takes the streak's colour and glows)
+  const ph = fxPlayhead(FX, C, dark);
+  g.save();
+  if (ph && ph.blur > 0.5) { g.shadowColor = ph.color; g.shadowBlur = ph.blur; }
+  g.strokeStyle = ph ? ph.color : C.accent; g.lineWidth = 2.5;
   g.beginPath(); g.moveTo(playX, top - 16); g.lineTo(playX, ys(n - 1) + 22); g.stroke();
-  g.fillStyle = C.accent;
+  g.fillStyle = ph ? ph.color : C.accent;
   g.beginPath(); g.moveTo(playX - 7, top - 18); g.lineTo(playX + 7, top - 18); g.lineTo(playX, top - 8); g.closePath(); g.fill();
+  g.restore();
 
   if (S.playing && S.mode === 'follow' && S.beatNow < 0) {
     g.fillStyle = C.accent; g.globalAlpha = 0.9; g.font = '700 64px ' + DISPLAY; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -1514,6 +2046,7 @@ function drawStage() {
     g.fillText(S.flash.text, playX + 12, top - 36);
     g.globalAlpha = 1;
   }
+  fxFront(FX, g, dark);
 }
 
 function drawFret() {
@@ -1557,12 +2090,23 @@ function drawFret() {
 
 function drawCard() {
   const cv = $('#card');
+  if (!cv.clientWidth) return; // the Drills tab is hidden
   const { g, w, h } = sizeCanvas(cv);
   const C = colors;
   g.fillStyle = C.stage; g.fillRect(0, 0, w, h);
   const tun = INST().tuning, ns = tun.length;
   const top = 22, gap = (h - 44) / (ns - 1), left = 30, right = w - 16;
   const ys = (i) => top + i * gap;
+  const dark = darkMq.matches;
+  fxStep(FXC, w, h);
+  fxFrame(FXC, cv, dark);
+  for (const card of FXC.hits.splice(0)) fxBurst(FXC, (card.chord ? card.notes.map((q) => q.s) : [card.s]).map((s) => [(left + right) / 2, ys(s)]));
+  if (FXC.up && !FXC.up.rung) { FXC.up.rung = true; fxRing(FXC, (left + right) / 2, h / 2, 110); }
+  fxBack(FXC, g, w, h, C, dark, { cx: right - 46, cy: h / 2, maxW: 72, labelW: 100, maxH: h - 44, bx: w / 2 });
+  drawCardTab(g, w, h, C, tun, ns, left, right, ys);
+  fxFront(FXC, g, dark);
+}
+function drawCardTab(g, w, h, C, tun, ns, left, right, ys) {
   for (let i = 0; i < ns; i++) { g.strokeStyle = C.string; g.lineWidth = 1 + (i / (ns - 1)) * 1.3; g.beginPath(); g.moveTo(left, ys(i)); g.lineTo(right, ys(i)); g.stroke(); }
   g.fillStyle = C.muted; g.font = '500 12px ' + MONO; g.textAlign = 'center'; g.textBaseline = 'middle';
   for (let i = 0; i < ns; i++) g.fillText(strName(tun, i), 14, ys(i));
@@ -1618,10 +2162,12 @@ function frame() {
         finishPass(true);
         S.playing = false; setPlayUi();
         S.cursor = 0; S.beatNow = 0;
+        fxReset(FX);
       }
       if (S.playing && S.mic.on && S.beatNow > 0) {
         const decideDelay = Math.max(INST().decide, S.inst === 'guitar' ? CHORD_DECIDE : 0, BEND_DECIDE);
         const missed = S.grader.sweep(beatAt(now - S.latMs / 1000 - decideDelay - 0.03), tolBeats());
+        if (missed.length) fxMiss(FX);
         if (S.endless && missed.length) endMissed(missed.length);
       }
     } else if (S.mode === 'wait') {
@@ -1632,6 +2178,7 @@ function frame() {
     drawStage();
     drawFret();
   }
+  if (fxBusy(FXC)) drawCard();
   requestAnimationFrame(frame);
 }
 
@@ -1793,19 +2340,20 @@ function drillRange() {
 }
 function startDrill() {
   if (S.playing) pause();
+  if (CAL.on) calStop('Stopped.');
   const type = $('#drillType').value;
   if (!isChordDrill(type) && !drillStrings().length) { $('#cardInfo').textContent = 'Choose at least one string.'; return; }
   if ((type === 'play' || type === 'playChord') && !S.mic.on) { $('#cardInfo').textContent = 'Turn the microphone on in the Practice tab first.'; return; }
   D.active = true; D.type = type; keepAwake();
   if (D.type === 'name') buildNoteButtons();
-  D.ok = D.total = D.streak = 0; D.ms = [];
+  D.ok = D.total = D.streak = 0; D.ms = []; fxReset(FXC);
   $('#drillBtn').textContent = 'Stop';
   $('#nameBtns').hidden = D.type !== 'name' && D.type !== 'nameChord';
   $('#skipCard').hidden = false;
   nextCard(); drillStats();
 }
 function stopDrill() {
-  D.active = false; D.card = null; keepAwake();
+  D.active = false; D.card = null; keepAwake(); fxReset(FXC);
   $('#drillBtn').textContent = 'Start';
   $('#nameBtns').hidden = true; $('#skipCard').hidden = true;
   $('#cardInfo').textContent = '';
@@ -1836,12 +2384,13 @@ function cardInfo(extra) {
 }
 function cardDone(ok) {
   D.total++;
-  if (!D.failed) { D.ok++; D.streak++; } else D.streak = 0;
+  if (!D.failed) { D.ok++; D.streak++; fxHit(FXC, D.card); } else D.streak = 0;
   D.ms.push(performance.now() - D.t0);
   drillStats();
   D.lock = true;
   setTimeout(() => { if (D.active) nextCard(); }, 500);
 }
+function drillFail() { if (!D.failed) fxMiss(FXC); D.failed = true; } // the first mistake on a card breaks the streak
 function drillStats() {
   $('#stOk').textContent = D.total ? Math.round((D.ok / D.total) * 100) + '%' : '0';
   $('#stTot').textContent = D.total;
@@ -1852,24 +2401,24 @@ function drillHeard(midi) {
   if (!D.active || D.type !== 'play' || D.lock || !D.card) return;
   const t = D.card.midi;
   if (midi === t || midi === t + 12 || midi === t - 12) { cardInfo(true); cardDone(true); }
-  else { D.failed = true; cardInfo('heard ' + TC.midiName(midi)); }
+  else { drillFail(); cardInfo('heard ' + TC.midiName(midi)); }
 }
 function drillHeardChord(heard) {
   if (!D.active || D.type !== 'playChord' || D.lock || !D.card) return;
   const r = TC.judgeChord(heard, D.card.notes);
   S.hearChord = { name: r.heard, t: performance.now() };
   if (r.hit) { cardInfo(true); cardDone(true); }
-  else { D.failed = true; cardInfo(chordFeedback(r)); }
+  else { drillFail(); cardInfo(chordFeedback(r)); }
 }
 function drillNameChord(name, btn) {
   if (!D.active || D.type !== 'nameChord' || D.lock || !D.card) return;
   if (name === D.card.name) { btn.classList.add('right'); cardInfo(true); cardDone(true); }
-  else { btn.classList.add('wrong'); D.failed = true; }
+  else { btn.classList.add('wrong'); drillFail(); }
 }
 function drillName(pc, btn) {
   if (!D.active || D.type !== 'name' || D.lock || !D.card) return;
   if (pc === ((D.card.midi % 12) + 12) % 12) { btn.classList.add('right'); cardInfo(true); cardDone(true); }
-  else { btn.classList.add('wrong'); D.failed = true; }
+  else { btn.classList.add('wrong'); drillFail(); }
 }
 
 /* ---------------- Guitar Pro import ---------------- */
@@ -1966,6 +2515,109 @@ function switchInstrument(id) {
   saveSettings();
 }
 
+/* ---------------- voice key finder ---------------- */
+const VOICE_F = { minF: 65, maxF: 1100 }; // C2 (low bass voice) .. C#6 (high soprano)
+const voiceMemory = () => { const v = Number($('#voiceMem').value); return v > 0 ? v : Infinity; };
+async function voiceStart() {
+  if (!S.mic.on) await enableMic();
+  if (!S.mic.on) { $('#voiceMsg').className = 'msg err'; $('#voiceMsg').textContent = $('#micMsg').textContent || 'The microphone is needed for this.'; return; }
+  if (!V.kf) V.kf = new TC.KeyFinder({ memory: voiceMemory() });
+  V.on = true; V.lastT = ctx.currentTime;
+  $('#voiceBtn').textContent = 'Stop listening';
+  $('#voiceMsg').className = 'msg ok'; $('#voiceMsg').textContent = 'Listening. Sing or hum a tune.';
+  voiceDraw(true);
+}
+function voiceStop() {
+  V.on = false;
+  if (V.kf) V.kf.gap();
+  $('#voiceBtn').textContent = 'Start listening';
+  $('#voiceMsg').className = 'msg'; $('#voiceMsg').textContent = V.res && V.res.ready ? 'Paused. The key stays until you start over.' : '';
+  voiceDraw(true);
+}
+function voiceReset() {
+  V.kf = new TC.KeyFinder({ memory: voiceMemory() });
+  V.res = null; V.conf = 0; V.pend = null;
+  voiceDraw(true);
+}
+/* Called from micPoll with the newest samples: one pitch reading for the key finder. */
+function voiceFeed(buf, n, rms, gate, now) {
+  const dt = Math.min(0.1, now - V.lastT);
+  V.lastT = now;
+  if (!(dt > 0)) return;
+  let heard = false;
+  if (rms > gate) {
+    const need = Math.min(n, 1024 + Math.floor(ctx.sampleRate / VOICE_F.minF) + 1);
+    const r = TC.yin(buf.subarray(n - need), ctx.sampleRate, VOICE_F);
+    if (r && r.clarity > 0.85) { V.kf.add(TC.freqToMidi(r.freq), dt); heard = true; }
+  }
+  if (!heard) V.kf.gap();
+  voiceDraw(false);
+}
+function voiceDraw(force) {
+  const tn = performance.now();
+  if (!force && tn - V.shown < 90) return;
+  V.shown = tn;
+  if (!$('#vBars').children.length) {
+    $('#vBars').innerHTML = Array.from({ length: 12 }, () => '<div><i></i><span></span></div>').join('');
+  }
+  const kf = V.kf;
+  const res = kf ? kf.result() : null;
+  if (res && res.ready) {
+    // a different key has to lead for a moment before the display switches to it
+    // (only once it is fairly sure; early guesses switch right away)
+    if (!V.res || res.key === V.res.key || V.conf < 0.3) { if (V.res && res.key !== V.res.key) V.conf = 0; V.res = res; V.pend = null; }
+    else if (!V.pend || V.pend.key !== res.key) V.pend = { key: res.key, since: tn };
+    else if (tn - V.pend.since > 1500) { V.res = res; V.pend = null; V.conf = 0; }
+    if (V.res !== res && V.res.key === res.key) V.res = res;
+    const c = V.res === res ? res.confidence : 0;
+    V.conf = V.conf * 0.85 + c * 0.15;
+  }
+  const keep = V.res && V.res.ready ? V.res : res; // hold the last answer through short wobbles
+  const key = keep && keep.ready ? keep.key : null;
+  // the note being sung
+  const note = V.on && kf ? kf.note : null;
+  if (note) {
+    $('#vNote').textContent = TC.spellPc(note.midi, key) + (Math.floor(note.midi / 12) - 1);
+    $('#vCents').textContent = (note.cents >= 0 ? '+' : '') + note.cents + '¢';
+    const nd = $('#vNeedle');
+    nd.style.left = (50 + clamp(note.cents, -50, 50)) + '%';
+    nd.classList.toggle('off', Math.abs(note.cents) > 20);
+  } else {
+    $('#vNote').textContent = '–';
+    $('#vCents').textContent = V.on ? 'listening…' : '';
+    $('#vNeedle').style.left = '50%'; $('#vNeedle').classList.remove('off');
+  }
+  // the key
+  if (key) {
+    $('#vKey').textContent = key.label;
+    $('#vRel').textContent = 'or ' + keep.relative.label + ', same notes';
+    $('#vConf').style.width = Math.round(V.conf * 100) + '%';
+    const alts = keep.ranked.slice(1).filter((x) => x.key !== keep.relative).slice(0, 2).map((x) => x.key.label);
+    const sure = V.conf > 0.55 ? 'Pretty sure.' : V.conf > 0.25 ? 'Fairly sure.' : 'Not sure yet, keep singing.';
+    const tune = Math.abs(keep.offsetCents) >= 15 ? ` You sing about ${Math.abs(keep.offsetCents)}¢ ${keep.offsetCents < 0 ? 'flat' : 'sharp'} of standard tuning; notes are named relative to your own tuning.` : '';
+    $('#vAlt').textContent = `${sure} Next closest: ${alts.join(', ')}. Scale: ${TC.scaleOf(key).map((pc) => TC.spellPc(pc, key)).join(' ')}.${tune}`;
+  } else {
+    $('#vKey').textContent = '–';
+    $('#vRel').textContent = res && res.seconds > 0 ? 'need a few more notes…' : '';
+    $('#vConf').style.width = '0';
+    $('#vAlt').textContent = '';
+  }
+  $('#voiceToEnd').disabled = !key;
+  // how much of each note
+  const hist = res ? res.hist : new Array(12).fill(0);
+  const top = Math.max.apply(null, hist) || 1;
+  const scale = key ? TC.scaleOf(key) : [];
+  const nowPc = note ? ((note.midi % 12) + 12) % 12 : -1;
+  // start the row on the tonic once there is a key, so the scale reads left to right
+  const start = key ? key.tonic : 0;
+  Array.from($('#vBars').children).forEach((el, i) => {
+    const pc = (start + i) % 12;
+    el.className = (key && pc === key.tonic ? 'tonic ' : '') + (scale.includes(pc) ? 'in ' : '') + (pc === nowPc ? 'now' : '');
+    el.firstChild.style.height = Math.round(hist[pc] / top * 76) + 'px';
+    el.lastChild.textContent = TC.spellPc(pc, key);
+  });
+}
+
 /* ---------------- wiring ---------------- */
 function showTab(name) {
   document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
@@ -1997,6 +2649,7 @@ function init() {
     if (saved.endEvery || saved.endChordBeats) $('#endEvery').value = String(saved.endEvery || saved.endChordBeats);
     if (saved.endStrumEvery != null) $('#endStrumEvery').value = String(saved.endStrumEvery);
     else if (saved.endStrum != null) $('#endStrumEvery').value = saved.endStrum ? '1' : '0';
+    if (saved.voiceMem != null) $('#voiceMem').value = String(saved.voiceMem);
     ['endMixLen', 'endFill', 'endStep', 'endEveryHits', 'endLimit', 'endHarmony', 'endKey', 'endModulate'].forEach((k) => { if (saved[k] != null) $('#' + k).value = String(saved[k]); });
     if (Array.isArray(saved.chordGroups) && saved.chordGroups.length) TC.CHORD_GROUPS.forEach((g) => { $('#cg-' + g.id).checked = saved.chordGroups.includes(g.id); });
     if (saved.drillType) S.savedDrillType = saved.drillType;
@@ -2009,6 +2662,7 @@ function init() {
     if (saved.lat != null) $('#lat').value = saved.lat;
     if (saved.gate && saved.gate !== -44) $('#gate').value = saved.gate; // -44 was the old fixed default
     if (saved.zoom) $('#zoom').value = saved.zoom;
+    if (saved.fx != null) $('#fxOn').checked = saved.fx;
     ['trStep', 'trTarget', 'trAcc', 'dMin', 'dMax'].forEach((k) => { if (saved[k]) $('#' + k).value = saved[k]; });
   }
 
@@ -2064,6 +2718,7 @@ function init() {
   $('#bpm').addEventListener('input', (e) => { setBpm(Number(e.target.value), true); saveSettings(); });
   $('#countIn').addEventListener('change', (e) => { S.countIn = e.target.checked; saveSettings(); });
   $('#metro').addEventListener('change', (e) => { S.metro = e.target.checked; saveSettings(); });
+  $('#fxOn').addEventListener('change', saveSettings);
   $('#listen').addEventListener('change', (e) => {
     S.listen = e.target.checked;
     if (S.playing && S.mode === 'follow') S.nextEv = lowerBound(S.score.events, Math.max(0, beatAt(ctx.currentTime)));
@@ -2088,10 +2743,31 @@ function init() {
   ['dMin', 'dMax'].forEach((id) => $('#' + id).addEventListener('change', () => { if (S.endless) readEndOpts(); }));
 
   $('#micBtn').addEventListener('click', () => (S.mic.on ? disableMic() : enableMic()));
+  $('#calBtn').addEventListener('click', () => (CAL.on ? calStop('Stopped.') : calStart()));
+  $('#calUse').addEventListener('click', calUse);
+  $('#calClose').addEventListener('click', () => { if (CAL.on) calStop(''); $('#calBox').hidden = true; $('#calBtn').textContent = 'Measure delay'; });
+  $('#voiceBtn').addEventListener('click', () => (V.on ? voiceStop() : voiceStart()));
+  $('#voiceReset').addEventListener('click', voiceReset);
+  $('#voiceMem').addEventListener('change', () => { if (V.kf) V.kf.memory = voiceMemory(); saveSettings(); });
+  $('#voiceToEnd').addEventListener('click', () => {
+    const key = V.res && V.res.ready ? V.res.key : null;
+    if (!key) return;
+    const sel = $('#endKey');
+    if (S.inst !== 'guitar') { $('#voiceMsg').className = 'msg err'; $('#voiceMsg').textContent = 'Keys in Endless mode come with chords, which are guitar only for now.'; return; }
+    if (!Array.from(sel.options).some((o) => o.value === key.id)) return;
+    // chords and scale notes from the key: the key only matters when chords are in the mix
+    if ($('#endContent').value === 'notes') { $('#endContent').value = 'mix'; $('#endFill').value = 'scale'; }
+    $('#endHarmony').value = 'key';
+    sel.value = key.id;
+    sel.dispatchEvent(new Event('change'));
+    showTab('drill');
+    $('#endKey').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    $('#voiceMsg').className = 'msg ok'; $('#voiceMsg').textContent = 'Endless mode is set to ' + key.label + '.';
+  });
   document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
 
   $('#drillBtn').addEventListener('click', () => (D.active ? stopDrill() : startDrill()));
-  $('#skipCard').addEventListener('click', () => { if (D.active) { D.failed = true; D.total++; D.streak = 0; drillStats(); cardInfo(true); D.lock = true; setTimeout(() => D.active && nextCard(), 700); } });
+  $('#skipCard').addEventListener('click', () => { if (D.active) { drillFail(); D.total++; D.streak = 0; drillStats(); cardInfo(true); D.lock = true; setTimeout(() => D.active && nextCard(), 700); } });
   $('#showName').addEventListener('change', () => { if (D.card) cardInfo(); });
   $('#drillType').addEventListener('change', () => { if (D.active) stopDrill(); saveSettings(); });
   $('#genBtn').addEventListener('click', () => {

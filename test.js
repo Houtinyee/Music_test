@@ -833,4 +833,99 @@ t('periodicityAt: finds a note among other ringing notes, and not a neighbouring
   assert.ok(alone > 0.95 && alone > TC.periodicityAt(buf, sr, f(56)) && alone > TC.periodicityAt(buf, sr, f(58)), 'alone ' + alone);
 });
 
+t('KeyFinder: names the key of a sung melody, despite off-tuning, vibrato and glides', () => {
+  // sing a tune as 25 ms readings: each note held with vibrato, a glide into the next one, then a breath
+  const sing = (kf, notes, offset, secs) => {
+    let prev = null;
+    notes.forEach((m, j) => {
+      if (prev != null) for (let g = 1; g <= 3; g++) kf.add(prev + (m - prev) * g / 4 + offset, 0.025); // glide
+      const steps = Math.round((secs || 0.4) / 0.025);
+      for (let i = 0; i < steps; i++) kf.add(m + offset + 0.2 * Math.sin(i * 0.9) + (j % 3 === 0 ? 0.08 : -0.05), 0.025);
+      if (j % 4 === 3) { kf.gap(); prev = null; } else prev = m;
+    });
+  };
+  // "Ode to Joy" in D major, sung 35 cents flat
+  const ode = [66, 66, 67, 69, 69, 67, 66, 64, 62, 62, 64, 66, 66, 64, 64, 66, 66, 67, 69, 69, 67, 66, 64, 62, 62, 64, 66, 64, 62, 62];
+  const kf = new TC.KeyFinder();
+  sing(kf, ode.slice(0, 3), -0.35);
+  assert.strictEqual(kf.result().ready, false, 'too little to go on');
+  kf.reset();
+  sing(kf, ode, -0.35);
+  let r = kf.result();
+  assert.ok(r.ready && r.key.id === 'D', 'got ' + (r.key && r.key.label));
+  assert.ok(r.offsetCents < -20, 'learned the flat tuning: ' + r.offsetCents);
+  assert.strictEqual(r.relative.id, 'Bm');
+  assert.deepStrictEqual(TC.scaleOf(r.key), [2, 4, 6, 7, 9, 11, 1]);
+  // a tune in A minor that leans on A, C and E and uses G# as leading tone
+  const am = [57, 60, 64, 62, 60, 59, 57, 56, 57, 64, 65, 64, 62, 60, 59, 57, 60, 59, 57, 56, 57, 57];
+  const k2 = new TC.KeyFinder();
+  sing(k2, am, 0.2, 0.5);
+  r = k2.result();
+  assert.ok(r.ready && r.key.id === 'Am', 'got ' + (r.key && r.key.label));
+  // with a short memory a change of key wins over time
+  const k3 = new TC.KeyFinder({ memory: 6 });
+  sing(k3, ode, 0);
+  assert.strictEqual(k3.result().key.id, 'D');
+  sing(k3, ode.map((m) => m + 3), 0); sing(k3, ode.map((m) => m + 3), 0);
+  assert.strictEqual(k3.result().key.id, 'F');
+  assert.strictEqual(TC.spellPc(10, TC.KEYS.find((k) => k.id === 'F')), 'Bb');
+  assert.strictEqual(TC.spellPc(10, TC.KEYS.find((k) => k.id === 'B')), 'A#');
+});
+
+t('Streak: tiers, tier-ups, misses and best', () => {
+  assert.deepStrictEqual([0, 4, 5, 9, 10, 19, 20, 34, 35, 49, 50, 500].map((k) => TC.streakTier(k)), [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+  const st = new TC.Streak();
+  const ups = [];
+  for (let i = 0; i < 22; i++) { const r = st.hit(); if (r.up) ups.push([r.n, r.tier]); }
+  assert.deepStrictEqual(ups, [[5, 1], [10, 2], [20, 3]], 'a tier-up only on the hit that reaches it');
+  assert.strictEqual(st.name, 'On fire');
+  assert.deepStrictEqual(st.miss(), { lost: 22, tier: 3 });
+  assert.strictEqual(st.n, 0); assert.strictEqual(st.tier, 0); assert.strictEqual(st.name, '');
+  assert.deepStrictEqual(st.miss(), { lost: 0, tier: 0 }, 'a miss with no streak loses nothing');
+  st.hit(); st.hit(); st.reset();
+  assert.strictEqual(st.n, 0); assert.strictEqual(st.best, 22, 'best survives misses and resets');
+  const custom = new TC.Streak([{ at: 2, name: 'a' }, { at: 3, name: 'b' }]);
+  assert.deepStrictEqual([custom.hit().up, custom.hit().up, custom.hit().tier], [false, true, 2]);
+});
+
+t('measureDelay: the delay test finds a steady delay and ignores stray hits', () => {
+  const rnd = TC.mulberry32(7);
+  const clicks = Array.from({ length: 12 }, (_, k) => 10 + k * 0.8);
+  const jitter = () => (rnd() - 0.5) * 0.03; // ±15 ms of human and polling wobble
+  // clean run: every note 120 ms after its click
+  let r = TC.measureDelay(clicks, clicks.map((c) => c + 0.12 + jitter()));
+  assert.ok(r.ok && r.hits === 12 && r.heard === 12);
+  assert.ok(Math.abs(r.ms - 120) < 6, 'got ' + r.ms);
+  assert.strictEqual(r.quality, 'good');
+  // a few beats missed, a re-triggered string, a fluffed beat and noise before the test: the steady hits still win
+  const on = [];
+  clicks.forEach((c, k) => {
+    if (k === 3 || k === 7) return;                    // missed beats
+    if (k === 5) { on.push(c + 0.4); return; }         // played way late
+    on.push(c + 0.12 + jitter());
+    if (k === 2) on.push(c + 0.3);                     // the same note re-triggered: not a second hit
+  });
+  on.push(clicks[0] - 1);                              // before the first click's window
+  r = TC.measureDelay(clicks, on);
+  assert.ok(r.ok, 'enough hits');
+  assert.strictEqual(r.heard, 10);
+  assert.strictEqual(r.hits, 9);
+  assert.strictEqual(r.inlier[5], false, 'the late beat is left out');
+  assert.strictEqual(r.offsets[3], null);
+  assert.ok(Math.abs(r.ms - 120) < 6, 'got ' + r.ms);
+  // a slightly early player gives a negative offset, a long Bluetooth-style delay stays on its own click
+  r = TC.measureDelay(clicks, clicks.map((c) => c - 0.03 + jitter()));
+  assert.ok(r.ok && r.ms < 0 && r.ms > -45);
+  r = TC.measureDelay(clicks, clicks.map((c) => c + 0.45 + jitter()));
+  assert.ok(r.ok && Math.abs(r.ms - 450) < 6 && r.hits === 12, 'got ' + r.ms);
+  // too few notes heard
+  r = TC.measureDelay(clicks, clicks.slice(0, 4).map((c) => c + 0.1));
+  assert.strictEqual(r.ok, false); assert.strictEqual(r.heard, 4);
+  assert.strictEqual(TC.measureDelay(clicks, []).ok, false);
+  // sloppy timing is still measured, but flagged
+  r = TC.measureDelay(clicks, clicks.map((c, k) => c + 0.15 + (k % 2 ? 0.05 : -0.05)));
+  assert.ok(r.ok && Math.abs(r.ms - 150) < 1);
+  assert.strictEqual(r.quality, 'rough');
+});
+
 console.log(`\n${n} test groups passed`);

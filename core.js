@@ -1177,6 +1177,165 @@
     }
   }
 
+  /* ---------- key of a melody (voice key detector) ----------
+     Feed it pitch readings (MIDI, fractional) with the time each one lasted. It keeps a pitch-class
+     histogram of steadily held notes, fades old material out, and matches the histogram against the
+     Krumhansl-Kessler key profiles for all 24 keys. Singers are rarely tuned to A440, so it also learns
+     the singer's own tuning offset (within ±50 cents) and rounds notes relative to it. */
+  const KK_MAJOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
+  const KK_MINOR = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+  const MAJOR_STEPS = [0, 2, 4, 5, 7, 9, 11], MINOR_STEPS = [0, 2, 3, 5, 7, 8, 10];
+  function pearson(a, b) {
+    let ma = 0, mb = 0;
+    for (let i = 0; i < 12; i++) { ma += a[i]; mb += b[i]; }
+    ma /= 12; mb /= 12;
+    let num = 0, da = 0, db = 0;
+    for (let i = 0; i < 12; i++) { const x = a[i] - ma, y = b[i] - mb; num += x * y; da += x * x; db += y * y; }
+    return da && db ? num / Math.sqrt(da * db) : 0;
+  }
+  /* The notes of a key, as pitch classes (tonic first). */
+  const scaleOf = (key) => (key.mode === 'minor' ? MINOR_STEPS : MAJOR_STEPS).map((s) => (key.tonic + s) % 12);
+  /* A pitch class named the way the key spells it (Bb in F major, A# in B major). */
+  const spellPc = (pc, key) => ((key && key.acc === 'b') ? FLAT_NAMES : SHARP_NAMES)[((pc % 12) + 12) % 12];
+  /* The relative major/minor of a key (same notes, different home). */
+  function relativeKey(key) {
+    const tonic = key.mode === 'major' ? (key.tonic + 9) % 12 : (key.tonic + 3) % 12;
+    const mode = key.mode === 'major' ? 'minor' : 'major';
+    return KEYS.find((k) => k.tonic === tonic && k.mode === mode);
+  }
+  function keyScores(hist) {
+    return KEYS.map((k) => {
+      const prof = k.mode === 'major' ? KK_MAJOR : KK_MINOR;
+      const rot = new Array(12);
+      for (let i = 0; i < 12; i++) rot[(i + k.tonic) % 12] = prof[i];
+      return { key: k, score: pearson(hist, rot) };
+    }).sort((a, b) => b.score - a.score);
+  }
+  class KeyFinder {
+    // memory: seconds of singing after which a note counts half as much (Infinity = never forget)
+    constructor(opts) {
+      opts = opts || {};
+      this.memory = opts.memory == null ? 30 : opts.memory;
+      this.minSeconds = opts.minSeconds == null ? 2.5 : opts.minSeconds;
+      this.steady = opts.steady == null ? 0.35 : opts.steady; // max semitone change between readings for a held note
+      this.reset();
+    }
+    reset() { this.hist = new Array(12).fill(0); this.total = 0; this.offset = 0; this.offsetW = 0; this.last = null; this.note = null; }
+    fade(dt) {
+      if (!(dt > 0) || !isFinite(this.memory)) return;
+      const k = Math.pow(0.5, dt / this.memory);
+      for (let i = 0; i < 12; i++) this.hist[i] *= k;
+      this.total *= k;
+    }
+    /* One pitch reading (fractional MIDI) that lasted dt seconds. Glides between notes are skipped. */
+    add(midi, dt) {
+      if (!(dt > 0) || !isFinite(midi)) return null;
+      const steady = this.last != null && Math.abs(midi - this.last) <= this.steady;
+      this.last = midi;
+      const adj = midi - this.offset, r = Math.round(adj), dev = adj - r;
+      this.note = { midi: r, cents: Math.round(dev * 100), raw: midi };
+      if (!steady) return this.note;
+      this.fade(dt);
+      // learn the singer's tuning slowly; it never moves more than half a semitone
+      this.offsetW = Math.min(this.offsetW + dt, 20);
+      this.offset = Math.max(-0.5, Math.min(0.5, this.offset + dev * dt / Math.max(this.offsetW, 4)));
+      const pc = ((r % 12) + 12) % 12;
+      this.hist[pc] += dt; this.total += dt;
+      return this.note;
+    }
+    /* Silence (or no clear pitch) for dt seconds: the next reading starts a new note. */
+    gap() { this.last = null; this.note = null; }
+    result() {
+      const sum = this.hist.reduce((a, b) => a + b, 0);
+      const share = this.hist.map((x) => (sum ? x / sum : 0));
+      const distinct = share.filter((x) => x > 0.04).length;
+      const out = { hist: share, seconds: this.total, offsetCents: Math.round(this.offset * 100), ready: false, ranked: [] };
+      if (this.total < this.minSeconds || distinct < 3) return out;
+      const ranked = keyScores(share);
+      const best = ranked[0], second = ranked[1];
+      const rel = relativeKey(best.key);
+      // the runner-up that isn't just the relative major/minor decides how sure we are
+      const rival = ranked.find((x, i) => i > 0 && x.key !== rel) || second;
+      out.ready = true;
+      out.ranked = ranked;
+      out.key = best.key;
+      out.score = best.score;
+      out.relative = rel;
+      out.confidence = Math.max(0, Math.min(1, (best.score - rival.score) / 0.25)) * Math.max(0, Math.min(1, best.score / 0.6));
+      return out;
+    }
+  }
+
+  /* ---------------- streaks ---------------- */
+  // Notes hit in a row. Each tier switches on more of the stage effects in index.html (colour, sparks, embers, fire).
+  const STREAK_TIERS = [
+    { at: 5, name: 'Warming up' },
+    { at: 10, name: 'Heating up' },
+    { at: 20, name: 'On fire' },
+    { at: 35, name: 'Blue flame' },
+    { at: 50, name: 'Unstoppable' },
+  ];
+  function streakTier(n, tiers) {
+    tiers = tiers || STREAK_TIERS;
+    let t = 0;
+    while (t < tiers.length && n >= tiers[t].at) t++;
+    return t; // 0 = no tier yet, 1 = the first tier, …
+  }
+  class Streak {
+    constructor(tiers) { this.tiers = tiers || STREAK_TIERS; this.n = 0; this.best = 0; }
+    get tier() { return streakTier(this.n, this.tiers); }
+    get name() { const t = this.tier; return t ? this.tiers[t - 1].name : ''; }
+    hit() {
+      const before = this.tier;
+      this.n++;
+      if (this.n > this.best) this.best = this.n;
+      const tier = this.tier;
+      return { n: this.n, tier, up: tier > before };
+    }
+    miss() { // breaks the streak; says what was lost
+      const lost = this.n, tier = this.tier;
+      this.n = 0;
+      return { lost, tier };
+    }
+    reset() { this.n = 0; } // a fresh start (new song, restart): not a miss
+  }
+
+  /* Delay test ("Measure delay"): the player plays one short note on each click, and the mic's onset times show
+     how long after its click each note reaches the grader: speaker, mic and browser delay together, plus the
+     player's own habit of playing a touch early or late. clicks and onsets are times in seconds. An onset belongs
+     to the click it falls within [-early, +late) of (keep that span no longer than a beat), and only the first
+     onset per click counts, so a re-triggered ringing string or the click leaking into the mic is not a second
+     note. The delay is the median, refined to the mean of the hits close to it, so a fluffed beat or a stray noise
+     does not drag it; hits within 40 ms of the median always count (the mic is polled every 25 ms). ok is false
+     when fewer than minHits clicks gave a usable hit. */
+  function measureDelay(clicks, onsets, opts) {
+    opts = opts || {};
+    const early = opts.early != null ? opts.early : 0.25, late = opts.late != null ? opts.late : 0.55;
+    const minHits = opts.minHits != null ? opts.minHits : Math.max(3, Math.ceil(clicks.length * 2 / 3));
+    const off = clicks.map(() => null);
+    for (const t of onsets.slice().sort((a, b) => a - b)) {
+      const k = clicks.findIndex((c) => t - c >= -early && t - c < late);
+      if (k >= 0 && off[k] == null) off[k] = t - clicks[k];
+    }
+    const xs = off.filter((x) => x != null);
+    const res = {
+      ok: false, ms: null, sd: null, hits: 0, heard: xs.length, total: clicks.length, quality: null,
+      offsets: off.map((x) => (x == null ? null : x * 1000)), inlier: off.map(() => false),
+    };
+    if (!xs.length) return res;
+    const mid = (a) => { const b = a.slice().sort((p, q) => p - q), h = b.length >> 1; return b.length % 2 ? b[h] : (b[h - 1] + b[h]) / 2; };
+    const med = mid(xs);
+    const cut = Math.max(opts.minCut != null ? opts.minCut : 0.04, 3 * 1.4826 * mid(xs.map((x) => Math.abs(x - med))));
+    const near = [];
+    off.forEach((x, k) => { if (x != null && Math.abs(x - med) <= cut) { res.inlier[k] = true; near.push(x); } });
+    const mean = near.reduce((a, b) => a + b, 0) / near.length;
+    const sd = near.length > 1 ? Math.sqrt(near.reduce((a, b) => a + (b - mean) * (b - mean), 0) / (near.length - 1)) : 0;
+    res.hits = near.length; res.ms = mean * 1000; res.sd = sd * 1000;
+    res.ok = near.length >= minHits;
+    res.quality = res.sd <= 20 ? 'good' : res.sd <= 40 ? 'fair' : 'rough';
+    return res;
+  }
+
   function randomTarget(strings, fmin, fmax, avoid, rnd, tuning) {
     rnd = rnd || Math.random;
     tuning = tuning || STANDARD;
@@ -1196,5 +1355,7 @@
     NOTE_NAMES, STANDARD, BASS, BASS5, INSTRUMENTS, instrumentOf, pcName, midiName, freqToMidi, midiToFreq,
     parseAsciiTab, tokenizeString, applyTechnique, TECHS, TECHS_FOR, isSlapLine, soundOf, bendLabel, harmonicSound, convertAlphaTab, listGuitarTracks, yin, periodicityAt, Grader, generatePhrase, EndlessGen, randomTarget, mulberry32,
     ROOT_NAMES, CHORD_GROUPS, CHORDS, CHORD_TUNE, KEYS, MODES, PROGRESSIONS, Harmony, keysFor, degreeOptions, spellIn, chordName, isChord, pcsOf, randomChord, fftMag, chroma, judgeChord,
+    KeyFinder, keyScores, scaleOf, spellPc, relativeKey,
+    STREAK_TIERS, streakTier, Streak, measureDelay,
   };
 });
