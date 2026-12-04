@@ -12,6 +12,21 @@ The microphone only works on `https://` pages or `http://localhost`, so serve th
 
 ## What it does
 
+Fretline opens in **Learn**: a course of short levels that each add one thing. Everything else (songs, your own tabs, drills, Endless mode) is in **Sandbox**; the switch is in the header and the app remembers which one you used last.
+
+### Learn
+
+- **A course per instrument.** Guitar: one string (high e, frets 0, 1, 3), two strings (B and e, Ode to Joy, Jingle Bells), three strings and eighth notes (When the Saints), the low strings, first chords (E5/A5, Em/Am, C/G, a four-chord song) and techniques (hammer-ons, pull-offs, slides). Bass: the E string, the A string, the D and G strings (Mary Had a Little Lamb), grooves (root and fifth, eighth notes, a walking line) and techniques (hammer-ons, slides, muted notes). Each level is a 4 to 9 bar tab at 60 to 80 BPM with a short explanation and the notes it uses.
+- **Help you can switch on and off** for each level:
+  - *Wait for me*: the tab stops at each note and waits until you play it, then carries on at the tempo. A note played a little early still counts. A wrong note is marked and it keeps waiting; after a few seconds a *Skip this note* button (or →) appears.
+  - *Play the note for me*: while the tab waits, the app plays the note (or strums the chord) so you can hear what you're aiming for, and again every few seconds. The microphone ignores that sound, so the speaker can't play the note for you.
+  - *Fretboard*: where the note is on the neck. *Finger hints*: a line under the tab with the string, fret, finger and note name ("high e string · fret 3 · ring finger · G").
+  - New material opens with all the help on; later levels in a unit switch some of it off by default, and the last level of each unit (after the first) starts with the tab moving in time.
+- **Listen first** plays the level through once (not graded) so you know how it should sound.
+- **Stars**: one star for playing 60% of the notes, with or without help, which opens the next level. Two stars for 80% in time (Wait for me off) and three for 95%. After a level passed with help, *Try it in time* runs it again without Wait for me. Best stars are kept per level, and the course map shows them unit by unit.
+
+### Sandbox
+
 - **Guitar or bass**: the switch in the header changes tuning, samples, drills, Endless mode and the pitch detector (bass reads down to low B, 31 Hz). Each instrument remembers its own song, and pasting a 4- or 5-line tab switches to bass automatically.
 - **Chords (guitar)**: strums are checked as a whole chord, using the spectrum rather than single-note pitch, and you're told if it sounds like a different chord, has a wrong note, or is missing one. Chord names (C, Am, G7, C/E…) appear above the tab. Drills: *Play the chord* (mic) and *Name the chord*, from 12 chord sets (122 shapes) you pick: open major, open minor, open sevenths, sus, power chords, common barre chords, barre chords with the root on the 6th string (E shape, every major and minor from fret 1 to 9), barre chords with the root on the 5th string (A shape, same range), barre sevenths (7, m7, maj7), maj7/add9/6/9, slash chords (C/E, G/B, D/F#…), and diminished/augmented. Endless mode can send chords or a mix of notes and chords.
 - **Techniques on single notes**: slides (`5/7`, `7\5`), hammer-ons and pull-offs (`5h7`, `7p5`), bends (`7b9`, `7b(9)`, bend and release `7b9r7`; ½, full, 1½), vibrato (`~`), muted notes (`x`), natural harmonics (`<12>`) and palm muting (a `PM-----` line above the tab). They're read from pasted tabs and Guitar Pro files, drawn on the tab (slide lines, h/p arcs, bend arrows with the amount, vibrato waves, x, PM, harmonic diamonds), played by *Hear the tab*, and graded by the mic: a bend has to reach its pitch ("Bend short: reached ½ of full"), hammer-ons, pull-offs and slides are heard as pitch changes without a new pick, and muted notes count as percussive hits. Pick which techniques Endless and random phrases use, and how often, in the Drills tab.
@@ -32,7 +47,7 @@ The microphone only works on `https://` pages or `http://localhost`, so serve th
   - Chords and notes: a chord lands on the downbeat every N beats and *rings* for 1 or 2 beats, then single notes fill the gap, either random (from the strings and frets you picked) or *from the chord*, like picking through the shape.
   - Note rhythm (quarter, eighth, mixed) and rests; speed-up (+N BPM every M hits, up to a maximum); and *end the run* after 3, 5 or 10 misses in a row.
 - **Fretboard hint** showing where the next note sits on the neck.
-- **Voice key finder** (Voice tab): sing or hum and it shows the note you're singing (with a cents needle), the key you're singing in, how sure it is, the relative major/minor, the next closest keys and a bar chart of how much you sang each note, with the scale highlighted. It learns your own tuning if you sing a little sharp or flat, skips the glides between notes, and can listen to the last 10 or 30 seconds or everything since you started. *Practise in this key* sets Endless mode (guitar) to that key.
+- **Voice key finder** (Voice section, next to Guitar and Bass in the header): sing or hum and it shows the note you're singing (with a cents needle), the key you're singing in, how sure it is, the relative major/minor, the next closest keys and a bar chart of how much you sang each note, with the scale highlighted. It learns your own tuning if you sing a little sharp or flat, skips the glides between notes, and can listen to the last 10 or 30 seconds or everything since you started. *Practise in this key* sets Endless mode (guitar) to that key.
 - **Drills**: find the fret on your guitar (mic) or name the note, plus random phrases for sight-reading.
 - **Input**: paste ASCII tab (6 lines for guitar, 4 or 5 for bass, highest string first) or import Guitar Pro files (.gp3/.gp4/.gp5/.gpx/.gp).
 

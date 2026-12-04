@@ -928,4 +928,79 @@ t('measureDelay: the delay test finds a steady delay and ignores stray hits', ()
   assert.strictEqual(r.quality, 'rough');
 });
 
+t('Lessons: every level parses into whole 4/4 bars on the right instrument', () => {
+  const seen = new Set();
+  for (const inst of ['guitar', 'bass']) {
+    const levels = TC.courseLevels(inst);
+    assert.ok(levels.length >= 12, inst + ' has a course');
+    levels.forEach((lv, i) => {
+      assert.ok(!seen.has(lv.id), 'level ids are unique: ' + lv.id); seen.add(lv.id);
+      assert.strictEqual(lv.n, i + 1);
+      for (const [nm, row] of Object.entries(TC.LESSONS[inst][lv.unit].levels.find((x) => x.id === lv.id).rows)) {
+        assert.ok(TC.LESSON_STRINGS[inst].includes(nm), lv.id + ': string ' + nm);
+        assert.strictEqual(row.length, Object.values(TC.LESSONS[inst][lv.unit].levels.find((x) => x.id === lv.id).rows)[0].length, lv.id + ': rows line up');
+      }
+      const sc = TC.parseAsciiTab(lv.tab, { dashesPerBeat: lv.dpb, bpm: lv.bpm });
+      assert.ok(sc, lv.id + ' parses');
+      assert.strictEqual(TC.instrumentOf(sc), inst, lv.id + ' instrument');
+      assert.strictEqual(sc.totalBeats % 4, 0, lv.id + ': whole bars (' + sc.totalBeats + ' beats)');
+      assert.deepStrictEqual(sc.bars, sc.bars.map((_, k) => k * 4), lv.id + ': a bar line every 4 beats');
+      assert.ok(sc.events.length >= 6 && sc.events[0].beat === 0, lv.id + ': starts on beat 1');
+      // nothing a beginner can't reach: open position (or the level's own position)
+      for (const e of sc.events) for (const nt of e.notes) if (!nt.dead) assert.ok(nt.f <= lv.pos + 3, lv.id + ': fret ' + nt.f);
+      assert.strictEqual(lv.text.length > 40, true);
+    });
+  }
+});
+
+t('Lessons: the first levels stay on one string with open help; chords and techniques parse as meant', () => {
+  const g = TC.courseLevels('guitar'), b = TC.courseLevels('bass');
+  const parse = (lv) => TC.parseAsciiTab(lv.tab, { dashesPerBeat: lv.dpb });
+  const strs = (lv) => new Set(parse(lv).events.flatMap((e) => e.notes.map((q) => q.s)));
+  assert.deepStrictEqual([...strs(g[0])], [0], 'guitar starts on the high e string');
+  assert.deepStrictEqual([...strs(b[0])], [3], 'bass starts on the E string');
+  assert.deepStrictEqual(parse(g[0]).events.map((e) => e.notes[0].f).filter((f) => f !== 0), [], 'level 1 is open strings only');
+  assert.deepStrictEqual(g[0].help, { wait: true, hear: true, fret: true, finger: true });
+  // after the first unit, the last level of every unit starts with the tab moving in time
+  for (const inst of ['guitar', 'bass']) TC.course(inst).forEach((u, k) => assert.strictEqual(u.levels[u.levels.length - 1].help.wait, k === 0, u.id));
+  const names = (id) => parse(g.find((x) => x.id === id)).events.map((e) => TC.chordName(e.notes));
+  assert.deepStrictEqual(Array.from(new Set(names('g-power'))), ['E5', 'A5']);
+  assert.deepStrictEqual(Array.from(new Set(names('g-em-am'))), ['Em', 'Am']);
+  assert.deepStrictEqual(Array.from(new Set(names('g-c-g'))), ['C', 'G']);
+  assert.deepStrictEqual(Array.from(new Set(names('g-four-chords'))), ['G', 'Em', 'C', 'D']);
+  const ham = parse(g.find((x) => x.id === 'g-hammer')).events.map((e) => e.notes[0]);
+  assert.deepStrictEqual(ham.map((q) => q.legato || '-').join(' '), '- h - h - p - p - h - h - p p');
+  const sl = parse(g.find((x) => x.id === 'g-slide')).events.map((e) => e.notes[0]);
+  assert.deepStrictEqual(sl.map((q) => q.f + (q.legato === 'slide' ? 's' : '')).join(' '), '1 3s 3 1s 1 3s 3 1s 0 1 3s 3');
+  const mute = parse(b.find((x) => x.id === 'b-muted')).events.map((e) => e.notes[0]);
+  assert.strictEqual(mute.filter((q) => q.dead).length, 6);
+  // Ode to Joy, as the sample has it
+  assert.deepStrictEqual(parse(g.find((x) => x.id === 'g-ode')).events.map((e) => TC.pcName(e.notes[0].midi)).join(' '), 'E E F G G F E D C C D E E D D');
+  // what the level card lists
+  const ln = TC.levelNotes(parse(g[2]));
+  assert.deepStrictEqual(ln.notes.map((q) => q.s + ':' + q.f), ['0:0', '0:1', '0:3']);
+  assert.deepStrictEqual(TC.levelNotes(parse(g.find((x) => x.id === 'g-em-am'))).chords, ['Em', 'Am']);
+});
+
+t('Lessons: stars, passing and unlocking', () => {
+  const r = (hit, total, waited) => TC.levelResult({ hit, total, waited });
+  assert.strictEqual(r(5, 10, true).stars, 0);
+  assert.strictEqual(r(6, 10, true).stars, 1, '60% passes with help');
+  assert.strictEqual(r(10, 10, true).stars, 1, 'with Wait for me on, one star at most');
+  assert.strictEqual(r(7, 10, false).stars, 1);
+  assert.strictEqual(r(8, 10, false).stars, 2, '80% in time');
+  assert.strictEqual(r(19, 20, false).stars, 3, '95% in time');
+  assert.strictEqual(r(0, 0, false).stars, 0);
+  assert.strictEqual(r(3, 11, true).need, 7);
+  const lv = TC.courseLevels('guitar');
+  assert.ok(TC.levelOpen(lv, {}, 0));
+  assert.ok(!TC.levelOpen(lv, {}, 1));
+  assert.ok(TC.levelOpen(lv, { [lv[0].id]: { stars: 1 } }, 1));
+  assert.ok(!TC.levelOpen(lv, { [lv[0].id]: { stars: 1 } }, 2));
+  assert.ok(TC.levelOpen(lv, { [lv[5].id]: { stars: 2 } }, 5), 'a level once passed stays open');
+  assert.deepStrictEqual([0, 1, 2, 3, 4, 5].map((f) => TC.fingerOf(f, 1)), [0, 1, 2, 3, 4, null]);
+  assert.strictEqual(TC.fingerOf(5, 2), 4);
+  assert.strictEqual(TC.fingerOf(null, 1), null);
+});
+
 console.log(`\n${n} test groups passed`);

@@ -1351,7 +1351,230 @@
     return t;
   }
 
+  /* ---------- Lessons (Learn mode) ----------
+     A course per instrument: units of short levels that each add one thing (a string, a fret, a rhythm, a chord,
+     a technique). Every level is a small ASCII tab plus the help that is on when the level opens:
+     W = wait for me (the tab stops at each note until it is played), H = play the note for me (while it waits),
+     F = fretboard, N = finger hints. New material opens with everything on; the last level of a unit opens with
+     the tab moving in time. rows: the tab line of each string used (the other strings are filled with dashes);
+     dpb: dashes per beat, as in the Song tab (2 = a dash is an eighth note, 4 = a sixteenth); pos: the fret under
+     the first finger, for the finger hints (1 unless the level sits higher up). */
+  const LESSON_STRINGS = { guitar: ['e', 'B', 'G', 'D', 'A', 'E'], bass: ['G', 'D', 'A', 'E'] };
+  const STRING_WORDS = { guitar: ['high e', 'B', 'G', 'D', 'A', 'low E'], bass: ['G', 'D', 'A', 'E'] };
+  const LESSONS = {
+    guitar: [
+      { id: 'g1', name: 'One string', levels: [
+        { id: 'g-e-open', title: 'The open e string', bpm: 60, help: 'WHFN', rows: { e: '0---0---|0---0---|0-0-0-0-|0-------|' },
+          text: 'Tab draws the six strings as lines, the thinnest at the top: that top line is the high e string. A 0 means play the string open, without pressing a fret. Pick it once each time a note reaches the orange line.' },
+        { id: 'g-e-f1', title: 'Fret 1: F', bpm: 60, help: 'WHFN', rows: { e: '0---1---|0---1---|1-0-1-0-|1-------|' },
+          text: 'A number is the fret to press. Put your first (index) fingertip just behind the first fret wire and pick. Press firmly enough that the note rings instead of buzzing.' },
+        { id: 'g-e-g3', title: 'Fret 3: G', bpm: 60, help: 'WHFN', rows: { e: '0---3---|1---3---|3-1-0-1-|3-------|' },
+          text: 'Fret 3 is G. Use your third (ring) finger, so each finger looks after one fret, and keep your thumb behind the neck.' },
+        { id: 'g-e-run', title: 'Up and down', bpm: 66, help: 'WFN', rows: { e: '0-1-3-1-|0-1-3---|3-1-0-1-|0-------|' },
+          text: 'The three notes you know, one after another. Once it goes smoothly with the tab waiting for you, switch off Wait for me and play it in time.' },
+      ] },
+      { id: 'g2', name: 'Two strings', levels: [
+        { id: 'g-b-string', title: 'The B string', bpm: 60, help: 'WHFN', rows: { B: '0---1---|3---1---|0-1-3-1-|0-------|' },
+          text: 'The second line is the B string. Open it is B, fret 1 is C and fret 3 is D: the same fingers as on the e string.' },
+        { id: 'g-be-cross', title: 'Crossing strings', bpm: 66, help: 'WFN', rows: { e: '----0-1-|3-1-0---|--0-----|--------|', B: '1-3-----|------3-|1---3---|1-------|' },
+          text: 'Now the notes move between two strings: C and D on the B string, then E, F and G on the e string. Watch which line each number sits on.' },
+        { id: 'g-ode', title: 'Ode to Joy', bpm: 70, help: 'WF', rows: { e: '0-0-1-3-|3-1-0---|------0-|0-------|', B: '--------|------3-|1-1-3---|--3-3---|' },
+          text: 'Your first tune: Beethoven\'s Ode to Joy, all on the two strings you know. Press Listen first to hear how it goes.' },
+        { id: 'g-jingle', title: 'Jingle Bells', bpm: 76, help: 'F', rows: {
+          e: '0-0-0---|0-0-0---|0-3-----|0-------|1-1-1--1|1-0-0-0-|0-----0-|----3---|',
+          B: '--------|--------|----1--3|--------|--------|--------|--3-3---|3-------|' },
+          text: 'A longer tune to finish the unit, with the tab moving in time. If you get lost, switch Wait for me back on.' },
+      ] },
+      { id: 'g3', name: 'Three strings and rhythm', levels: [
+        { id: 'g-g-string', title: 'The G string', bpm: 60, help: 'WHFN', rows: { G: '0---2---|0-2-0-2-|2---0---|0-------|' },
+          text: 'The third line is the G string. Fret 2 is A: use your second (middle) finger.' },
+        { id: 'g-gbe-scale', title: 'Up the strings', bpm: 66, help: 'WFN', rows: {
+          e: '--------|--0-1-3-|3-1-0---|--------|--------|',
+          B: '----0-1-|3-------|------3-|1-0-----|--------|',
+          G: '0-2-----|--------|--------|----2---|0-------|' },
+          text: 'Eight notes climbing across three strings and back down: G A B C D E F G. Each string picks up where the one before left off.' },
+        { id: 'g-eighths', title: 'Eighth notes', bpm: 60, dpb: 4, help: 'WFN', rows: {
+          e: '0-0-1-1-3---1---|0-0-1-1-0-------|----------------|0---------------|',
+          B: '----------------|----------------|1-1-3-3-1---3---|----------------|' },
+          text: 'Notes that sit closer together come twice as fast: two per click. Count "1 and 2 and" in your head; the click falls on the numbers.' },
+        { id: 'g-saints', title: 'When the Saints', bpm: 80, help: 'F', rows: {
+          B: '--0-1-3-|3-------|--0-1-3-|3-------|--0-1-3-|0-------|0-------|--------|',
+          G: '0-------|--------|0-------|--------|0-------|----0---|----2---|0-------|' },
+          text: 'An old spiritual on the G and B strings, in time. Keep counting through the long notes so the next line comes in on the beat.' },
+      ] },
+      { id: 'g4', name: 'The low strings', levels: [
+        { id: 'g-low-e', title: 'The low E string', bpm: 66, help: 'WHFN', rows: { E: '0---1---|3---1---|0-1-3-1-|0-------|' },
+          text: 'The bottom line is the thickest string, low E. The frets are the same as on the high e (0, 1, 3) and so are the notes, two octaves lower.' },
+        { id: 'g-a-string', title: 'The A string', bpm: 66, help: 'WHFN', rows: { A: '0---2---|3---2---|0-2-3-2-|0-------|' },
+          text: 'The A string is second from the bottom. Fret 2 is B (middle finger) and fret 3 is C (ring finger).' },
+        { id: 'g-d-string', title: 'The D string', bpm: 66, help: 'WFN', rows: { D: '0---2---|3---2---|0-2-3-2-|0-------|' },
+          text: 'The D string is third from the bottom: D open, E on fret 2 and F on fret 3.' },
+        { id: 'g-low-riff', title: 'Low riff', bpm: 80, help: 'F', rows: {
+          D: '--------|--------|0-2-----|--------|',
+          A: '--------|0-0-3-0-|----3-2-|--------|',
+          E: '0-0-3-0-|--------|--------|0-------|' },
+          text: 'A rock riff across the three low strings, in time. Small picking movements keep it tight.' },
+      ] },
+      { id: 'g5', name: 'First chords', levels: [
+        { id: 'g-power', title: 'Power chords: E5 and A5', bpm: 66, help: 'WHF', rows: {
+          G: '--------|2---2---|--------|2-------|',
+          D: '2---2---|2---2---|2---2---|2-------|',
+          A: '2---2---|0---0---|2---2---|0-------|',
+          E: '0---0---|--------|0---0---|--------|' },
+          text: 'A chord is several strings at once: the numbers stack up in a column. For E5, press fret 2 on the A and D strings and strum the three lowest strings together. A5 is the same shape one string higher.' },
+        { id: 'g-em-am', title: 'Em and Am', bpm: 66, help: 'WHF', rows: {
+          e: '0---0---|0---0---|0---0---|0-------|',
+          B: '0---0---|1---1---|0---0---|1-------|',
+          G: '0---0---|2---2---|0---0---|2-------|',
+          D: '2---2---|2---2---|2---2---|2-------|',
+          A: '2---2---|0---0---|2---2---|0-------|',
+          E: '0---0---|--------|0---0---|--------|' },
+          text: 'Em needs two fingers (fret 2 on the A and D strings) and all six strings. For Am, put fingers on fret 2 of the D and G strings and fret 1 of the B string, and leave out the low E.' },
+        { id: 'g-c-g', title: 'C and G', bpm: 66, help: 'WHF', rows: {
+          e: '0---0---|3---3---|0---0---|3-------|',
+          B: '1---1---|0---0---|1---1---|0-------|',
+          G: '0---0---|0---0---|0---0---|0-------|',
+          D: '2---2---|0---0---|2---2---|0-------|',
+          A: '3---3---|2---2---|3---3---|2-------|',
+          E: '--------|3---3---|--------|3-------|' },
+          text: 'C: ring finger on fret 3 of the A string, middle on fret 2 of D, index on fret 1 of B. G: fret 3 on both E strings and fret 2 on A. Move to the next shape in the gap before its strum.' },
+        { id: 'g-four-chords', title: 'Four-chord song', bpm: 70, help: 'F', rows: {
+          e: '3---3---|0---0---|0---0---|2---2---|3---3---|0---0---|0---0---|2---2---|3-------|',
+          B: '0---0---|0---0---|1---1---|3---3---|0---0---|0---0---|1---1---|3---3---|0-------|',
+          G: '0---0---|0---0---|0---0---|2---2---|0---0---|0---0---|0---0---|2---2---|0-------|',
+          D: '0---0---|2---2---|2---2---|0---0---|0---0---|2---2---|2---2---|0---0---|0-------|',
+          A: '2---2---|2---2---|3---3---|--------|2---2---|2---2---|3---3---|--------|2-------|',
+          E: '3---3---|0---0---|--------|--------|3---3---|0---0---|--------|--------|3-------|' },
+          text: 'G, Em, C and D: the four chords behind hundreds of songs. D is new: fret 2 on G and high e, fret 3 on B, and only the top four strings. Two strums a bar, in time.' },
+      ] },
+      { id: 'g6', name: 'Techniques', levels: [
+        { id: 'g-hammer', title: 'Hammer-ons and pull-offs', bpm: 60, dpb: 4, help: 'WHFN', rows: { e: '0h1-----0h3-----|3p1-----1p0-----|0h1-----0h3-----|3p1p0-----------|' },
+          text: 'Pick the first note, then hammer a finger down onto the next fret without picking again (h). A pull-off (p) is the reverse: flick the finger off the string so the lower note sounds.' },
+        { id: 'g-slide', title: 'Slides', bpm: 60, dpb: 4, help: 'WHF', rows: { e: '1/3-----3\\1-----|1/3-----3\\1-----|0-------1/3-----|3---------------|' },
+          text: 'Pick the note, then keep pressing and slide the finger along the string to the new fret: / slides up, \\ slides down. The second note isn\'t picked.' },
+        { id: 'g-legato-riff', title: 'Legato riff', bpm: 66, dpb: 4, help: 'F', rows: {
+          e: '0h1p0-------0---|0h3p0-----------|0h1p0-------0---|----------------|',
+          B: '--------3-------|--------1/3-----|--------3-------|3\\1-------------|' },
+          text: 'Hammer-ons, pull-offs and a slide in one riff, in time. Only pick the notes that aren\'t joined to the one before.' },
+      ] },
+    ],
+    bass: [
+      { id: 'b1', name: 'The E string', levels: [
+        { id: 'b-e-open', title: 'The open E string', bpm: 60, help: 'WHFN', rows: { E: '0---0---|0---0---|0-0-0-0-|0-------|' },
+          text: 'Bass tab has four lines, the thinnest string at the top: the bottom line is the thick low E string. A 0 means play it open, without pressing a fret. Pluck with your index and middle fingers in turn.' },
+        { id: 'b-e-frets', title: 'Frets 1 and 3: F and G', bpm: 60, help: 'WHFN', rows: { E: '0---1---|3---1---|0-1-3-1-|0-------|' },
+          text: 'A number is the fret to press, just behind the fret wire. Fret 1 (F) with your index finger, fret 3 (G) with your ring finger.' },
+        { id: 'b-e-pulse', title: 'Steady roots', bpm: 70, help: 'WFN', rows: { E: '0-0-0-0-|3-3-3-3-|1-1-1-1-|0-------|' },
+          text: 'The bass holds the beat: four even notes a bar, one on every click.' },
+      ] },
+      { id: 'b2', name: 'The A string', levels: [
+        { id: 'b-a-string', title: 'The A string', bpm: 60, help: 'WHFN', rows: { A: '0---2---|3---2---|0-2-3-2-|0-------|' },
+          text: 'The A string sits next to the E string. Fret 2 is B (middle finger) and fret 3 is C (ring finger).' },
+        { id: 'b-ea-roots', title: 'E and A roots', bpm: 66, help: 'WFN', rows: { A: '----0-0-|----0-0-|----2-2-|--------|', E: '0-0-----|3-3-----|0-0-----|0-------|' },
+          text: 'Jump between the two low strings: two notes on E, two on A. After each note let the plucking finger come to rest on the next string down.' },
+        { id: 'b-ea-groove', title: 'Two-string groove', bpm: 76, help: 'F', rows: { A: '--------|0-0-2-3-|--------|--------|', E: '0-0-1-3-|--------|3-3-1-0-|0-------|' },
+          text: 'Up the E string, across to A and back down, in time with the click.' },
+      ] },
+      { id: 'b3', name: 'The D and G strings', levels: [
+        { id: 'b-d-string', title: 'The D string', bpm: 66, help: 'WHFN', rows: { D: '0---2---|3---2---|0-2-3-2-|0-------|' },
+          text: 'The D string is second from the top: D open, E on fret 2 and F on fret 3.' },
+        { id: 'b-g-string', title: 'The G string', bpm: 66, help: 'WHFN', rows: { G: '0---2---|0-2-0-2-|2---0---|0-------|' },
+          text: 'The top line is the G string, the thinnest. Fret 2 is A: use your middle finger.' },
+        { id: 'b-mary', title: 'Mary Had a Little Lamb', bpm: 72, help: 'F', rows: {
+          D: '--------|--------|--------|--0-0---|--------|--------|--------|--------|',
+          A: '2-0---0-|2-2-2---|0-0-0---|2-------|2-0---0-|2-2-2-2-|0-0-2-0-|--------|',
+          E: '----3---|--------|--------|--------|----3---|--------|--------|3-------|' },
+          text: 'A whole tune across three strings, starting on B (fret 2 of the A string), in time.' },
+      ] },
+      { id: 'b4', name: 'Grooves', levels: [
+        { id: 'b-root-fifth', title: 'Root and fifth', bpm: 80, help: 'WF', rows: {
+          D: '--------|--------|----2---|--------|',
+          A: '----2---|----2---|0-0---0-|--------|',
+          E: '0-0---0-|0-0---0-|--------|0-------|' },
+          text: 'The fifth of a note sits two frets up on the next string. Root, root, fifth, root: the backbone of countless bass lines.' },
+        { id: 'b-eighths', title: 'Eighth notes', bpm: 70, dpb: 4, help: 'WF', rows: {
+          A: '----------------|----------------|0-0-0-0-0-0-0-0-|----------------|',
+          E: '0-0-0-0-0-0-0-0-|3-3-3-3-3-3-3-3-|----------------|0---------------|' },
+          text: 'Two notes per click. Alternate your index and middle fingers so they come out even.' },
+        { id: 'b-walk', title: 'Walking line in G', bpm: 72, help: 'F', pos: 2, rows: {
+          G: '--------|--------|----2---|--------|',
+          D: '--------|--2-5-2-|0-4---4-|--------|',
+          A: '----2-5-|3-------|--------|--------|',
+          E: '3-5-----|--------|--------|3-------|' },
+          text: 'A walking line moves one note per beat. It reaches fret 5, so keep your first finger on fret 2 and let the little finger take fret 5.' },
+      ] },
+      { id: 'b5', name: 'Techniques', levels: [
+        { id: 'b-hammer', title: 'Hammer-ons and slides', bpm: 66, dpb: 4, help: 'WHF', rows: { A: '0h2-----0h3-----|3p2-----2p0-----|0h2-----2/4-----|4\\2-----0-------|' },
+          text: 'Pluck the first note, then hammer a finger onto the next fret without plucking (h), or pull it off (p). In a slide (/ or \\) the finger stays pressed as it moves.' },
+        { id: 'b-muted', title: 'Muted notes', bpm: 76, help: 'F', rows: { A: '--------|--------|0-x-0-x-|--------|', E: '0-x-0-x-|3-x-3-x-|--------|0-------|' },
+          text: 'An x is a muted note: lay your fretting fingers lightly on the string so it gives a short thump instead of a pitch. Any thump counts.' },
+      ] },
+    ],
+  };
+  /* The ASCII tab of a level: every string of the instrument, the unused ones filled with dashes. */
+  function lessonTab(inst, rows) {
+    const names = LESSON_STRINGS[inst] || LESSON_STRINGS.guitar;
+    const first = rows[Object.keys(rows)[0]];
+    const blank = first.replace(/[^|]/g, '-');
+    return names.map((nm) => nm + '|' + (rows[nm] || blank)).join('\n');
+  }
+  const parseHelp = (h) => ({ wait: h.includes('W'), hear: h.includes('H'), fret: h.includes('F'), finger: h.includes('N') });
+  const COURSE_CACHE = {};
+  /* The course for an instrument: [{ id, name, levels: [{ id, title, text, bpm, dpb, pos, help, tab, n, unit }] }]. */
+  function course(inst) {
+    if (COURSE_CACHE[inst]) return COURSE_CACHE[inst];
+    let n = 0;
+    const units = (LESSONS[inst] || LESSONS.guitar).map((u, ui) => ({
+      id: u.id, name: u.name,
+      levels: u.levels.map((lv) => ({
+        id: lv.id, title: lv.title, text: lv.text, bpm: lv.bpm, dpb: lv.dpb || 2, pos: lv.pos || 1,
+        help: parseHelp(lv.help || ''), tab: lessonTab(inst, lv.rows), n: ++n, unit: ui, unitName: u.name,
+      })),
+    }));
+    COURSE_CACHE[inst] = units;
+    return units;
+  }
+  const courseLevels = (inst) => course(inst).reduce((a, u) => a.concat(u.levels), []);
+  /* Stars for a run of a level. hit / total notes; waited: Wait for me was on at some point in the run.
+     1 star (passed): 60% of the notes, with or without help. 2 and 3 stars need the tab moving in time: 80% and 95%. */
+  const LEVEL_PASS = 0.6, LEVEL_GOOD = 0.8, LEVEL_GREAT = 0.95;
+  function levelResult(run) {
+    const total = run.total || 0, hit = Math.min(run.hit || 0, total);
+    const pct = total ? hit / total : 0;
+    let stars = pct >= LEVEL_PASS - 1e-9 ? 1 : 0;
+    if (stars && !run.waited) stars = pct >= LEVEL_GREAT - 1e-9 ? 3 : pct >= LEVEL_GOOD - 1e-9 ? 2 : 1;
+    return { pct, stars, passed: stars > 0, hit, total, need: Math.ceil(total * LEVEL_PASS - 1e-9) };
+  }
+  /* A level is open when it is the first, the one before it is passed, or it has been passed itself. */
+  function levelOpen(levels, progress, i) {
+    if (i <= 0) return true;
+    const p = progress || {}, got = (lv) => (p[lv.id] && p[lv.id].stars) || 0;
+    return got(levels[i]) > 0 || got(levels[i - 1]) > 0;
+  }
+  /* Which finger frets a note with the hand in position pos (first finger on fret pos): 0 = open, 1..4, or null when
+     the fret is out of the hand's reach. */
+  function fingerOf(f, pos) {
+    if (f == null) return null;
+    if (f === 0) return 0;
+    const k = f - (pos || 1) + 1;
+    return k >= 1 && k <= 4 ? k : null;
+  }
+  /* The notes a level uses, for its card: single notes per string (lowest fret first) and chord names in order. */
+  function levelNotes(score) {
+    const singles = new Map(), chords = [];
+    for (const e of score.events) {
+      if (isChord(e)) { const nm = e.chord || chordName(e.notes); if (nm && !chords.includes(nm)) chords.push(nm); continue; }
+      for (const nt of e.notes) {
+        const key = nt.dead ? nt.s * 100 + 99 : nt.s * 100 + nt.f;
+        if (!singles.has(key)) singles.set(key, { s: nt.s, f: nt.f, midi: nt.midi, dead: !!nt.dead });
+      }
+    }
+    const notes = Array.from(singles.values()).sort((a, b) => a.s - b.s || (a.dead ? 99 : a.f) - (b.dead ? 99 : b.f));
+    return { notes, chords };
+  }
+
   return {
+    LESSONS, LESSON_STRINGS, STRING_WORDS, lessonTab, course, courseLevels, levelResult, levelOpen, fingerOf, levelNotes, LEVEL_PASS, LEVEL_GOOD, LEVEL_GREAT,
     NOTE_NAMES, STANDARD, BASS, BASS5, INSTRUMENTS, instrumentOf, pcName, midiName, freqToMidi, midiToFreq,
     parseAsciiTab, tokenizeString, applyTechnique, TECHS, TECHS_FOR, isSlapLine, soundOf, bendLabel, harmonicSound, convertAlphaTab, listGuitarTracks, yin, periodicityAt, Grader, generatePhrase, EndlessGen, randomTarget, mulberry32,
     ROOT_NAMES, CHORD_GROUPS, CHORDS, CHORD_TUNE, KEYS, MODES, PROGRESSIONS, Harmony, keysFor, degreeOptions, spellIn, chordName, isChord, pcsOf, randomChord, fftMag, chroma, judgeChord,

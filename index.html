@@ -58,6 +58,11 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .hear.off .hear-note { font: 500 13px var(--sans); }
 
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+/* Voice section: its own page, like Guitar and Bass, with no tab, transport or panel tabs */
+body.voiceview .layout { grid-template-columns: minmax(0, 560px); justify-content: center; }
+body.voiceview .layout > .col, body.voiceview .tabs, body.voiceview #songTitle { display: none; }
+body.voiceview .pane { display: none; }
+body.voiceview #tab-voice { display: flex; }
 @media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr); } }
 .col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 
@@ -227,15 +232,68 @@ body { transition: background-color .8s; }
 body[data-streak] .stage, #card[data-streak] { border-color: var(--streak); box-shadow: 0 0 0 1px var(--streak), 0 0 24px -4px var(--streak); }
 body[data-streak="3"], body[data-streak="4"], body[data-streak="5"] { background-color: color-mix(in srgb, var(--bg) 88%, var(--streak)); }
 @media (prefers-reduced-motion: reduce) { .stage, #card, body { transition: none; } }
+/* ---- Learn (levels with help) and Sandbox (everything else): sandbox-only controls carry .sbonly, learn-only ones .lnonly ---- */
+body.learnview .sbonly { display: none !important; }
+body:not(.learnview) .lnonly { display: none !important; }
+body.learnview .tabs, body.learnview .pane { display: none; }
+body.learnview:not(.voiceview) #tab-learn { display: flex; }
+.lkick { font: 600 11.5px var(--sans); text-transform: uppercase; letter-spacing: .07em; color: var(--accent); }
+.ltitle { font: 700 23px/1.15 var(--display); letter-spacing: -.01em; margin: 0; }
+.ltext { margin: 0; }
+.lmeta { color: var(--muted); font-size: 12.5px; margin: 0; display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.lmeta .lbest { display: inline-flex; align-items: center; gap: 4px; }
+.lnotes { display: flex; flex-direction: column; gap: 5px; }
+.lnrow { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.lnrow > span:first-child { min-width: 58px; color: var(--muted); font-size: 12px; }
+.ln { display: inline-flex; align-items: baseline; gap: 4px; border: 1px solid var(--line2); border-radius: 7px; padding: 1px 7px; font: 500 12px var(--mono); color: var(--muted); background: var(--surface); }
+.ln b { font: 600 13px var(--mono); color: var(--fg); }
+.lsub { font: 600 12px var(--sans); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.chips label:has(input:disabled) { opacity: .45; cursor: default; }
+.lhelp label { font-family: var(--sans); font-size: 13px; }
+.lrule { display: grid; grid-template-columns: auto 1fr; gap: 3px 8px; align-items: center; font-size: 12.5px; color: var(--muted); margin: 0; }
+.stars { display: inline-flex; gap: 1px; vertical-align: middle; }
+.stars svg { width: 13px; height: 13px; fill: none; stroke: var(--line2); stroke-width: 1.6; stroke-linejoin: round; }
+.stars svg.on { fill: var(--accent); stroke: var(--accent); }
+.lres { background: var(--surface2); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.lres .stars svg { width: 30px; height: 30px; stroke-width: 1.3; }
+.lres p { margin: 0; }
+.lmic { background: var(--surface2); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.lmic p { margin: 0; }
+.lhead { display: flex; align-items: baseline; gap: 10px; }
+.lhead b { flex: 1; }
+.lmap details { border-top: 1px solid var(--line); }
+.lmap summary { display: flex; align-items: center; gap: 8px; padding: 9px 2px; cursor: pointer; font-weight: 600; list-style: none; }
+.lmap summary::-webkit-details-marker { display: none; }
+.lmap summary::before { content: ''; width: 6px; height: 6px; border: solid var(--muted); border-width: 0 1.6px 1.6px 0; transform: rotate(-45deg); transition: transform .15s; margin: 0 4px 0 2px; }
+.lmap details[open] summary::before { transform: rotate(45deg); }
+.lmap summary span:first-of-type { flex: 1; }
+.lmap summary small { font: 500 12px var(--mono); color: var(--muted); }
+.lmap ol { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.lvlbtn { width: 100%; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 10px; border: 1px solid transparent; background: transparent; border-radius: 8px; padding: 5px 8px; cursor: pointer; text-align: left; }
+.lvlbtn:hover:not(:disabled) { background: var(--surface2); }
+.lvlbtn.cur { border-color: var(--accent); background: var(--loop); }
+.lvlbtn:disabled { color: var(--muted); cursor: default; }
+.lvlbtn .lnum { font: 600 11.5px var(--mono); width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--surface2); color: var(--fg); }
+.lvlbtn.done .lnum { background: var(--good); color: var(--on-solid); }
+.lvlbtn:disabled .lnum { color: var(--muted); }
+.lvlbtn .lname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lvlbtn .lock { width: 12px; height: 14px; fill: var(--line2); margin-right: 14px; }
+@media (pointer: coarse) { .lvlbtn { min-height: 40px; } .lmap summary { min-height: 42px; } }
+@media (prefers-reduced-motion: reduce) { .lmap summary::before { transition: none; } }
 </style>
 </head>
 <body>
 <div class="app">
   <header class="top">
     <h1 class="brand">Fretline<small>read tab, play it, get graded</small></h1>
-    <div class="seg" role="group" aria-label="Instrument">
+    <div class="seg" id="appSeg" role="group" aria-label="Mode">
+      <button type="button" data-app="learn" aria-pressed="false" title="Levels that teach one thing at a time, with help">Learn</button>
+      <button type="button" data-app="sandbox" aria-pressed="false" title="Songs, your own tabs, drills and Endless mode">Sandbox</button>
+    </div>
+    <div class="seg" id="instSeg" role="group" aria-label="Instrument">
       <button type="button" data-inst="guitar" aria-pressed="true">Guitar</button>
       <button type="button" data-inst="bass" aria-pressed="false">Bass</button>
+      <button type="button" data-inst="voice" aria-pressed="false">Voice</button>
     </div>
     <div id="songTitle"></div>
     <div class="hear off" id="hear" title="What the microphone is hearing right now">
@@ -253,21 +311,22 @@ body[data-streak="3"], body[data-streak="4"], body[data-streak="5"] { background
         <button class="btn primary" id="playBtn">Play</button>
         <button class="btn" id="restartBtn" title="Back to the start (R)">Restart</button>
         <button class="btn" id="focusBtn" title="Show only the tab and the play controls">Full screen</button>
-        <select id="mode" aria-label="Practice mode">
+        <button class="btn lnonly" id="skipNote" title="Mark this note missed and go on (→)" hidden>Skip this note</button>
+        <select id="mode" class="sbonly" aria-label="Practice mode">
           <option value="follow">Follow the tempo</option>
           <option value="wait">Wait for my note</option>
           <option value="endless">Endless (random notes)</option>
         </select>
-        <div class="tempo">
+        <div class="tempo sbonly">
           <input type="range" id="bpm" min="30" max="220" step="1" value="80" aria-label="Tempo">
           <output id="bpmVal">80 BPM</output>
         </div>
-        <label class="chk"><input type="checkbox" id="countIn" checked> Count-in</label>
+        <label class="chk sbonly"><input type="checkbox" id="countIn" checked> Count-in</label>
         <label class="chk"><input type="checkbox" id="metro" checked> Click</label>
-        <label class="chk" title="Plays the tab so you can hear it. Use headphones if the mic is on."><input type="checkbox" id="listen"> Hear the tab</label>
+        <label class="chk sbonly" title="Plays the tab so you can hear it. Use headphones if the mic is on."><input type="checkbox" id="listen"> Hear the tab</label>
       </div>
 
-      <div class="card results" id="endCard" hidden>
+      <div class="card results sbonly" id="endCard" hidden>
         <h3>Endless run</h3>
         <div class="stats">
           <div><b id="enHit">0</b>hits</div>
@@ -278,15 +337,15 @@ body[data-streak="3"], body[data-streak="4"], body[data-streak="5"] { background
         <p class="msg err" id="enState"></p>
       </div>
 
-      <div class="card fretwrap">
+      <div class="card fretwrap" id="fretCard">
         <header>
           <h3>Fretboard hint</h3>
-          <label class="chk"><input type="checkbox" id="showFret" checked> Show</label>
+          <label class="chk sbonly"><input type="checkbox" id="showFret" checked> Show</label>
         </header>
         <canvas id="fret" aria-label="Fretboard showing the next notes"></canvas>
       </div>
 
-      <div class="card results">
+      <div class="card results sbonly" id="passCard">
         <h3>Passes</h3>
         <p class="empty" id="passEmpty">Turn on the microphone (Practice tab) and play a pass to see your accuracy here.</p>
         <ol id="passList"></ol>
@@ -298,8 +357,53 @@ body[data-streak="3"], body[data-streak="4"], body[data-streak="5"] { background
         <button role="tab" aria-selected="true" data-tab="song">Song</button>
         <button role="tab" aria-selected="false" data-tab="practice">Practice</button>
         <button role="tab" aria-selected="false" data-tab="drill">Drills</button>
-        <button role="tab" aria-selected="false" data-tab="voice">Voice</button>
       </div>
+
+      <!-- LEARN: the level, its help and the course map (the Song / Practice / Drills tabs are the Sandbox) -->
+      <section class="pane" id="tab-learn">
+        <div class="group" id="lvl">
+          <span class="lkick" id="lUnit"></span>
+          <h2 class="ltitle" id="lTitle"></h2>
+          <p class="lmeta" id="lMeta"></p>
+          <p class="ltext" id="lText"></p>
+          <div class="lnotes" id="lNotes"></div>
+          <div class="lmic" id="lMic">
+            <p class="note">Fretline listens through the microphone to check each note you play. Put it near your instrument or amp.</p>
+            <button class="btn small" id="lMicBtn">Turn on the microphone</button>
+          </div>
+          <span class="lsub">Help</span>
+          <div class="chips lhelp" id="lHelp">
+            <label title="The tab stops at each note until you play it"><input type="checkbox" id="hWait">Wait for me</label>
+            <label title="While the tab waits, it plays the note so you can hear what to aim for"><input type="checkbox" id="hHear">Play the note for me</label>
+            <label title="Shows where the next note is on the neck"><input type="checkbox" id="hFret">Fretboard</label>
+            <label title="Under the tab: which string, fret and finger"><input type="checkbox" id="hFinger">Finger hints</label>
+          </div>
+          <div class="lrule">
+            <span class="stars" id="lRule1"></span><span>60% of the notes, help is fine</span>
+            <span class="stars" id="lRule2"></span><span>80% in time (Wait for me off)</span>
+            <span class="stars" id="lRule3"></span><span>95% in time</span>
+          </div>
+          <div class="row">
+            <button class="btn primary" id="lStart">Start</button>
+            <button class="btn" id="lListen" title="Plays the level once so you know how it sounds (not graded)">Listen first</button>
+          </div>
+          <p class="msg" id="lMsg" aria-live="polite"></p>
+          <div class="lres" id="lResult" hidden>
+            <span class="stars" id="lResStars"></span>
+            <p id="lResText" aria-live="polite"></p>
+            <div class="row">
+              <button class="btn primary" id="lNext">Next level</button>
+              <button class="btn" id="lInTime">Try it in time</button>
+              <button class="btn" id="lAgain">Try again</button>
+            </div>
+          </div>
+        </div>
+        <div class="group">
+          <div class="lhead"><b id="lCourse"></b><span class="note" id="lCount"></span></div>
+          <div class="lmap" id="lMap"></div>
+          <p class="note">Songs, your own tabs, drills and Endless mode are in Sandbox.</p>
+        </div>
+      </section>
 
       <!-- SONG -->
       <section class="pane on" id="tab-song">
@@ -698,6 +802,9 @@ const S = {
   inst: 'guitar', songBy: {}, hearChord: null, techsBy: {}, techsReady: false,
   mic: { on: false },
   hear: { midi: null, cents: 0, t: 0, shown: 0 },
+  // Learn: hold = "Wait for me" (the tab stops at the next note until it is played), held = the note it is stopped on,
+  // demo = "Listen first" (plays the level, no grading), lastPrompt = when the app last played a note for the player
+  learn: false, hold: false, held: null, holdIdx: 0, demo: false, lastPrompt: -9,
 };
 const V = { on: false, kf: null, lastT: 0, shown: 0, res: null, conf: 0, pend: null };
 const D = { active: false, type: 'play', card: null, t0: 0, failed: false, ok: 0, total: 0, streak: 0, ms: [], lock: false };
@@ -723,6 +830,7 @@ function saveSettings() {
       tol: S.tolMs, lat: S.latMs, gate: S.gateDb, zoom: S.pxPerBeat,
       trStep: $('#trStep').value, trTarget: $('#trTarget').value, trAcc: $('#trAcc').value,
       dMin: $('#dMin').value, dMax: $('#dMax').value, voiceMem: $('#voiceMem').value, fx: $('#fxOn').checked,
+      view: S.learn ? 'learn' : 'sandbox', learn: { progress: L.progress, cur: L.cur },
     }));
   } catch (e) { /* storage may be unavailable */ }
 }
@@ -844,7 +952,7 @@ function loopRange() {
   const a = clamp(S.loopFrom, 1, bars.length), b = clamp(S.loopTo, a, bars.length);
   return [bars[a - 1], b < bars.length ? bars[b] : S.score.totalBeats];
 }
-const loopActive = () => S.loopOn && !S.endless && S.mode === 'follow';
+const loopActive = () => S.loopOn && !S.endless && !S.learn && S.mode === 'follow';
 function isDownbeat(b) {
   if (b < 0) { const bpb = S.score.beatsPerBar; return (((Math.round(b) % bpb) + bpb) % bpb) === 0; }
   return S.barSet.has(Math.round(b * 1000));
@@ -938,7 +1046,7 @@ function play() {
   let start = S.cursor;
   if (lp && (start < lp[0] || start >= lp[1])) start = lp[0];
   if (start >= S.score.totalBeats - 0.01) start = 0;
-  const ci = S.countIn ? S.score.beatsPerBar : 0;
+  const ci = S.countIn ? (S.learn && S.hold ? 2 : S.score.beatsPerBar) : 0; // the tab waits at the first note anyway
   S.anchorBeat = start - ci;
   S.anchorTime = ctx.currentTime + 0.08;
   S.beatNow = S.anchorBeat;
@@ -953,9 +1061,18 @@ function play() {
 function pause() {
   if (!S.playing) return;
   S.playing = false; setPlayUi();
+  if (S.demo) { endDemo(false); return; }
   if (S.mode === 'follow') S.cursor = Math.max(0, S.beatNow);
+  S.held = null;
+}
+/* Play / Pause, Space and a tap on the tab in full screen. In Learn, Play starts a graded run of the level. */
+function togglePlay() {
+  if (S.playing) pause();
+  else if (S.learn && !L.started) learnStart();
+  else play();
 }
 function restart() {
+  if (S.learn) { const was = S.playing && !S.demo; learnHalt(); learnReset(); if (was) learnStart(); return; }
   fxReset(FX);
   const wasPlaying = S.playing;
   S.playing = false; setPlayUi();
@@ -966,6 +1083,7 @@ function restart() {
   if (wasPlaying) play();
 }
 function jumpBar(dir) {
+  if (S.learn) { if (dir > 0) learnSkip(); return; }
   if (S.endless) return;
   const bars = S.score.bars;
   if (S.mode === 'wait') {
@@ -1031,8 +1149,8 @@ function loadScore(score, title) {
   $('#loopFrom').value = 1; $('#loopTo').value = score.bars.length;
   const maxFret = Math.max(0, ...score.events.flatMap((e) => e.notes.map((n) => n.f)));
   S.fretCount = clamp(maxFret + 2, 12, 20);
-  $('#passList').innerHTML = ''; $('#passEmpty').hidden = false;
-  if (S.ready) showStage();
+  if (!S.learn) { $('#passList').innerHTML = ''; $('#passEmpty').hidden = false; }
+  if (S.ready && !S.learn) showStage();
 }
 function loadAscii(text, dpb, title, bpm) {
   const score = TC.parseAsciiTab(text, { dashesPerBeat: dpb, bpm: bpm || S.bpm });
@@ -1161,6 +1279,317 @@ function recordEndless() {
   $('#passList').prepend(li); $('#passEmpty').hidden = true;
 }
 
+/* ---------------- Learn: levels that add one thing at a time, with help that can be switched off ----------------
+   Sandbox is everything else (songs, drills, Endless). A level loads a short tab from TC.course(); its help:
+   wait    "Wait for me": the tab stops at each note until it is played (S.hold; S.held is the note it waits on).
+           A note played a little early counts as it arrives; one played while it waits is judged against that note.
+   hear    while the tab waits, the app plays the note (after HEAR_AFTER, then every HEAR_EVERY seconds); mic onsets
+           right after it are ignored (promptEcho), so the speaker can't pass the note for the player.
+   fret    the fretboard hint;  finger  a line under the tab: string, fret, finger and note name.
+   "Listen first" plays the level without grading (S.demo). Stars come from TC.levelResult and are kept per level. */
+const HEAR_AFTER = 0.7, HEAR_EVERY = 4, SKIP_AFTER = 2.5;
+const L = {
+  progress: { guitar: {}, bass: {} }, cur: {}, level: null, help: { wait: true, hear: true, fret: true, finger: true },
+  started: false, runWait: false, waited: new Set(), result: null, skipShown: false,
+};
+let SB = null; // the Sandbox's song while Learn has the stage
+const FINGERS = ['', 'index finger', 'middle finger', 'ring finger', 'little finger'];
+const HELP_IDS = { wait: '#hWait', hear: '#hHear', fret: '#hFret', finger: '#hFinger' };
+const lessonLevels = () => TC.courseLevels(S.inst);
+const lessonProgress = () => L.progress[S.inst] || (L.progress[S.inst] = {});
+const fretOn = () => (S.learn ? L.help.fret : $('#showFret').checked);
+/* While the tab waits, a note heard a little before it arrived still counts, so legato notes and eager players are fine. */
+const gradeTol = () => (S.learn && S.hold ? Math.max(tolBeats(), 0.5) : tolBeats());
+const promptEcho = (t) => t >= S.lastPrompt - 0.03 && t <= S.lastPrompt + Math.max(S.latMs / 1000, outLatency()) + 0.3;
+const STAR_D = 'M10 1.6l2.5 5.3 5.8.7-4.3 4 1.1 5.7L10 14.5l-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z';
+const starsHtml = (n, of) => Array.from({ length: of || 3 }, (_, k) => `<svg viewBox="0 0 20 20" class="${k < n ? 'on' : ''}" aria-hidden="true"><path d="${STAR_D}"/></svg>`).join('');
+const LOCK = '<svg class="lock" viewBox="0 0 12 14" aria-hidden="true"><rect x="1" y="6" width="10" height="7.5" rx="1.5"/><path d="M3.3 6V4.2a2.7 2.7 0 0 1 5.4 0V6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function lMsg(text, cls) { const m = $('#lMsg'); m.className = 'msg' + (cls ? ' ' + cls : ''); m.textContent = text || ''; }
+function syncFret() {
+  const on = fretOn();
+  $('#fret').style.display = on ? 'block' : 'none';
+  $('#fretCard').hidden = S.learn && !on;
+}
+
+function setAppMode(mode) {
+  setView('tab'); // picking Learn or Sandbox leaves the Voice page
+  const learn = mode === 'learn';
+  if (learn !== S.learn) { if (learn) enterLearn(); else leaveLearn(); }
+  syncAppSeg();
+  saveSettings();
+}
+function syncAppSeg() {
+  const voice = document.body.classList.contains('voiceview');
+  document.querySelectorAll('#appSeg button').forEach((b) => b.setAttribute('aria-pressed', String(!voice && (b.dataset.app === 'learn') === S.learn)));
+}
+function enterLearn() {
+  if (D.active) stopDrill();
+  if (CAL.on) calStop('Stopped.');
+  S.playing = false; setPlayUi();
+  if (S.endless) leaveEndless();
+  SB = { score: S.score, grader: S.grader, barSet: S.barSet, fretCount: S.fretCount, title: $('#songTitle').textContent, bpm: S.bpm };
+  S.learn = true;
+  document.body.classList.add('learnview');
+  S.mode = 'follow'; S.listen = false; S.countIn = true;
+  learnOpen(L.cur[S.inst]);
+}
+function leaveLearn() {
+  learnHalt();
+  S.learn = false; S.hold = false; S.held = null; L.started = false; L.result = null;
+  document.body.classList.remove('learnview');
+  $('#skipNote').hidden = true; L.skipShown = false;
+  S.listen = $('#listen').checked; S.countIn = $('#countIn').checked;
+  S.mode = $('#mode').value === 'wait' ? 'wait' : 'follow';
+  fxReset(FX);
+  if (SB && SB.score && TC.instrumentOf(SB.score) === S.inst) {
+    S.score = SB.score; S.grader = SB.grader; S.barSet = SB.barSet; S.fretCount = SB.fretCount;
+    $('#songTitle').textContent = SB.title; setBpm(SB.bpm);
+    S.cursor = 0; S.beatNow = 0; S.waitIdx = 0; S.grader.reset(0, Infinity);
+  } else restoreSong(); // the instrument changed while in Learn
+  SB = null;
+  syncFret();
+  if ($('#mode').value === 'endless') applyMode();
+}
+
+/* Open a level (the last one opened on this instrument, or the furthest one that is open). */
+function learnOpen(id) {
+  const lvs = lessonLevels(), prog = lessonProgress();
+  let i = lvs.findIndex((x) => x.id === id);
+  if (i < 0) { i = 0; while (i + 1 < lvs.length && TC.levelOpen(lvs, prog, i + 1)) i++; }
+  while (i > 0 && !TC.levelOpen(lvs, prog, i)) i--;
+  const lv = lvs[i];
+  learnHalt();
+  L.level = lv; L.cur[S.inst] = lv.id;
+  L.help = Object.assign({}, lv.help);
+  loadScore(TC.parseAsciiTab(lv.tab, { dashesPerBeat: lv.dpb, bpm: lv.bpm }), 'Level ' + lv.n + ': ' + lv.title);
+  learnReset();
+  lMsg('');
+  syncHelp(); renderLevel(); renderMap();
+  saveSettings();
+}
+/* Back to the start of the level with nothing played. */
+function learnReset() {
+  S.playing = false; setPlayUi();
+  S.cursor = 0; S.beatNow = 0; S.held = null; S.holdIdx = 0;
+  S.grader.reset(0, Infinity); fxReset(FX);
+  L.started = false; L.result = null; L.waited = new Set();
+  S.hold = L.help.wait && !S.demo;
+  $('#lResult').hidden = true;
+  learnButtons();
+}
+function learnHalt() {
+  if (S.demo) endDemo(false);
+  S.playing = false; setPlayUi();
+  S.held = null;
+}
+async function learnStart() {
+  if (!S.learn || !S.score) return;
+  if (S.demo) endDemo(false);
+  if (!S.mic.on) {
+    lMsg('Turning the microphone on…');
+    await enableMic();
+    if (!S.mic.on) { lMsg('Fretline needs the microphone to hear your notes. ' + $('#micMsg').textContent, 'err'); return; }
+  }
+  lMsg('');
+  learnReset();
+  L.started = true; L.runWait = L.help.wait;
+  play();
+  learnButtons();
+}
+/* The level reached its end: score it, keep the best stars, open the next level. */
+function learnEnd() {
+  const evs = S.score.events, st = S.grader.status;
+  let hit = 0, onTime = 0;
+  evs.forEach((e, i) => { if (st[i] === 'hit') { hit++; if (!L.waited.has(i)) onTime++; } });
+  const r = TC.levelResult({ total: evs.length, hit, waited: L.runWait });
+  const lvs = lessonLevels(), idx = lvs.findIndex((x) => x.id === L.level.id), prog = lessonProgress();
+  const hasNext = idx + 1 < lvs.length;
+  const nextWasOpen = hasNext && TC.levelOpen(lvs, prog, idx + 1);
+  const prev = prog[L.level.id] || { stars: 0, best: 0 };
+  prog[L.level.id] = { stars: Math.max(prev.stars, r.stars), best: Math.max(prev.best || 0, Math.round(r.pct * 100)) };
+  Object.assign(r, { onTime, waited: L.runWait, unlocked: hasNext && !nextWasOpen && TC.levelOpen(lvs, prog, idx + 1), hasNext, last: !hasNext });
+  L.result = r; L.started = false;
+  saveSettings();
+  showResult(r);
+  renderLevel(); renderMap();
+  learnButtons();
+}
+function showResult(r) {
+  const of = r.hit + ' of ' + r.total + ' notes';
+  let t;
+  if (!r.passed) {
+    t = 'You played ' + of + '; you need ' + r.need + ' to pass. ' + (r.waited
+      ? 'Take your time, the tab waits for you. Listen first plays it through so you know how it goes.'
+      : 'Switch on Wait for me and the tab stops at each note until you play it.');
+  } else if (r.waited) {
+    t = 'Level passed! You played ' + of + (r.onTime ? ', ' + r.onTime + ' of them before the tab had to stop' : '') + '. For more stars, play it in time with Wait for me off.';
+  } else if (r.stars === 1) t = 'Passed with ' + of + ' in time. ' + Math.ceil(r.total * TC.LEVEL_GOOD - 1e-9) + ' get two stars.';
+  else if (r.stars === 2) t = of + ' in time. ' + Math.ceil(r.total * TC.LEVEL_GREAT - 1e-9) + ' get three stars.';
+  else t = 'Perfect: ' + of + ' in time.';
+  if (r.unlocked) t += ' Level ' + (L.level.n + 1) + ' is open.';
+  if (r.passed && r.last) t += ' That was the last level. Sandbox has endless practice, your own tabs and drills.';
+  $('#lResStars').innerHTML = starsHtml(r.stars);
+  $('#lResStars').setAttribute('aria-label', r.stars + ' of 3 stars');
+  $('#lResText').textContent = t;
+  const lvs = lessonLevels(), idx = lvs.findIndex((x) => x.id === L.level.id);
+  const next = $('#lNext');
+  next.hidden = !(idx + 1 < lvs.length && TC.levelOpen(lvs, lessonProgress(), idx + 1));
+  next.className = 'btn' + (r.passed ? ' primary' : '');
+  $('#lInTime').hidden = !(r.passed && r.waited);
+  $('#lAgain').className = 'btn' + (!r.passed ? ' primary' : '');
+  $('#lResult').hidden = false;
+}
+
+/* "Listen first": the level plays itself once, scrolling, with the click; nothing is graded. */
+function learnDemo() {
+  if (S.demo) { endDemo(false); return; }
+  learnHalt(); learnReset();
+  lMsg('Listen to how it goes, then press Start and play it yourself.');
+  ensureCtx();
+  S.demo = true; S.listen = true; S.hold = false;
+  play();
+  learnButtons();
+}
+function endDemo(done) {
+  S.demo = false; S.listen = false;
+  S.playing = false; setPlayUi();
+  S.cursor = 0; S.beatNow = 0; S.grader.reset(0, Infinity);
+  S.hold = L.help.wait;
+  learnButtons();
+  lMsg(done ? 'Your turn: press Start (or Space) and play along.' : '');
+}
+function learnButtons() {
+  $('#lStart').textContent = L.started ? 'Start over' : 'Start';
+  $('#lListen').textContent = S.demo ? 'Stop listening' : 'Listen first';
+}
+
+/* Help switches. Turning Wait for me on during a run counts the run as helped (one star at most). */
+function syncHelp() {
+  for (const k in HELP_IDS) $(HELP_IDS[k]).checked = !!L.help[k];
+  $('#hHear').disabled = !L.help.wait;
+  syncFret();
+}
+function setHelp(k, v) {
+  L.help[k] = v;
+  if (k === 'wait') {
+    if (!S.demo) S.hold = v;
+    if (v && L.started) L.runWait = true;
+    if (!v) S.held = null; // the tab moves on from where it stopped
+  }
+  syncHelp();
+}
+
+/* "Wait for me", once a frame: stop the tab at the first note not yet played, and play it for the player now and then. */
+function holdStep(now) {
+  const evs = S.score.events, st = S.grader.status;
+  let i = S.holdIdx;
+  while (i < evs.length && (st[i] === 'hit' || st[i] === 'missed')) i++;
+  S.holdIdx = i;
+  if (i >= evs.length || S.beatNow < evs[i].beat) { S.held = null; return; }
+  if (!S.held || S.held.idx !== i) { S.held = { idx: i, since: now, next: now + HEAR_AFTER }; L.waited.add(i); }
+  // the clock stands still at the note: no clicks, and the tab carries on from here once it is played
+  S.anchorBeat = evs[i].beat; S.anchorTime = now; S.beatNow = evs[i].beat;
+  if (L.help.hear && now >= S.held.next) { promptNote(evs[i], now + 0.02); S.held.next = now + HEAR_EVERY; }
+}
+/* Play the note (or strum the chord) the tab is waiting on. */
+function promptNote(ev, t) {
+  S.lastPrompt = t;
+  const order = ev.notes.length > 1 ? ev.notes.slice().sort((a, b) => b.s - a.s) : ev.notes;
+  order.forEach((n, k) => { const tk = t + k * 0.03; if (n.dead) thud(tk); else pluck(tk, TC.soundOf(n), 1.2); });
+}
+function holdHit(i, text) {
+  S.grader.status[i] = 'hit'; S.grader.delta[i] = 0;
+  fxHit(FX, i);
+  S.anchorBeat = S.score.events[i].beat; S.anchorTime = ctx.currentTime; S.beatNow = S.anchorBeat;
+  S.held = null;
+  flashMsg(text, true);
+}
+function holdWrong(i, text, midi) {
+  S.grader.status[i] = 'wrong'; S.grader.played[i] = midi;
+  fxMiss(FX);
+  flashMsg(text, false, 1500);
+}
+/* A note heard while the tab waits is meant for the note it waits on. */
+function holdNote(n) {
+  const i = S.held.idx, ev = S.score.events[i];
+  if (TC.Grader.matches(ev, n.midi)) holdHit(i, n.bend ? bendText(n.bend) : n.legato ? 'Legato ✓' : '✓');
+  else if (n.midi != null) holdWrong(i, (n.bend && !n.bend.ok ? bendText(n.bend) : 'Heard ' + TC.midiName(n.midi)) + ', try again', n.midi);
+}
+function holdChord(c) {
+  const i = S.held.idx, ev = S.score.events[i];
+  const r = TC.judgeChord(c.heard, ev.notes);
+  S.hearChord = { name: r.heard, t: performance.now() };
+  if (r.hit) holdHit(i, r.expected + ' ✓');
+  else holdWrong(i, chordFeedback(r), -1);
+}
+/* Skip the note the tab waits on (→ or the Skip button): it counts as missed. */
+function learnSkip() {
+  if (!S.held || !S.playing) return;
+  const i = S.held.idx;
+  S.grader.status[i] = 'missed';
+  fxMiss(FX);
+  S.anchorBeat = S.score.events[i].beat; S.anchorTime = ctx.currentTime;
+  S.held = null;
+  flashMsg('Skipped', false);
+}
+/* The line under the tab: which string, fret and finger the next note needs. */
+function learnHint(e) {
+  if (!e) return '';
+  if (TC.isChord(e)) return (chordOf(e) || 'Chord') + ': strum ' + e.notes.length + ' strings together';
+  const n = e.notes[0], str = TC.STRING_WORDS[S.inst][n.s] + ' string';
+  if (n.dead) return str + ' · muted (x): any short thump';
+  const fret = n.f === 0 ? 'open' : 'fret ' + n.f;
+  const how = n.legato === 'h' ? 'hammer on to ' + fret : n.legato === 'p' ? 'pull off to ' + fret : n.legato === 'slide' ? 'slide to ' + fret : fret;
+  const fg = TC.fingerOf(n.f, L.level ? L.level.pos : 1);
+  return str + ' · ' + how + (fg ? ' · ' + FINGERS[fg] : '') + ' · ' + TC.pcName(TC.soundOf(n));
+}
+
+function renderLevel() {
+  const lv = L.level, sc = S.score;
+  if (!lv || !sc) return;
+  $('#lUnit').textContent = 'Unit ' + (lv.unit + 1) + ' · ' + lv.unitName;
+  $('#lTitle').textContent = lv.n + '. ' + lv.title;
+  $('#lText').textContent = lv.text;
+  const { notes, chords } = TC.levelNotes(sc);
+  const words = TC.STRING_WORDS[S.inst];
+  let html = '';
+  for (let s = 0; s < sc.strings; s++) {
+    const on = notes.filter((q) => q.s === s);
+    if (!on.length) continue;
+    html += '<div class="lnrow"><span>' + esc(words[s]) + ' string</span>' +
+      on.map((q) => (q.dead ? '<span class="ln"><b>x</b>muted</span>' : '<span class="ln"><b>' + q.f + '</b>' + TC.pcName(q.midi) + '</span>')).join('') + '</div>';
+  }
+  if (chords.length) html += '<div class="lnrow"><span>Chords</span>' + chords.map((c) => '<span class="ln"><b>' + esc(c) + '</b></span>').join('') + '</div>';
+  $('#lNotes').innerHTML = html;
+  const p = lessonProgress()[lv.id];
+  const count = sc.events.length + ' ' + (chords.length && !notes.length ? 'chords' : 'notes');
+  $('#lMeta').innerHTML = '<span>' + lv.bpm + ' BPM</span><span>' + count + '</span><span>' + sc.bars.length + ' bars</span>' +
+    (p && p.stars ? '<span class="lbest">Best <span class="stars" aria-label="' + p.stars + ' of 3 stars">' + starsHtml(p.stars) + '</span> ' + p.best + '%</span>' : '');
+  learnMicUi();
+}
+function renderMap() {
+  const units = TC.course(S.inst), lvs = lessonLevels(), prog = lessonProgress();
+  let got = 0, html = '';
+  units.forEach((u, ui) => {
+    let ust = 0, rows = '';
+    for (const lv of u.levels) {
+      const i = lv.n - 1, st = (prog[lv.id] && prog[lv.id].stars) || 0, open = TC.levelOpen(lvs, prog, i);
+      ust += st;
+      rows += `<li><button type="button" class="lvlbtn${lv.id === (L.level && L.level.id) ? ' cur' : ''}${st ? ' done' : ''}" data-id="${lv.id}"${open ? '' : ' disabled'}` +
+        ` aria-label="Level ${lv.n}: ${esc(lv.title)}, ${open ? st + ' of 3 stars' : 'locked'}"><span class="lnum">${lv.n}</span><span class="lname">${esc(lv.title)}</span>` +
+        (open ? `<span class="stars">${starsHtml(st)}</span>` : LOCK) + '</button></li>';
+    }
+    got += ust;
+    const here = L.level && L.level.unit === ui;
+    html += `<details${here ? ' open' : ''}><summary><span>${ui + 1}. ${esc(u.name)}</span><small>${ust}/${u.levels.length * 3}</small></summary><ol>${rows}</ol></details>`;
+  });
+  $('#lMap').innerHTML = html;
+  $('#lCourse').textContent = INST().name + ' course';
+  $('#lCount').textContent = got + ' of ' + lvs.length * 3 + ' stars';
+}
+function learnMicUi() { $('#lMic').hidden = !!S.mic.on; }
+
 /* ---------------- microphone ---------------- */
 async function enableMic() {
   ensureCtx();
@@ -1181,6 +1610,7 @@ async function enableMic() {
     $('#micState').textContent = 'Listening';
     $('#hear').classList.remove('off');
     msg.className = 'msg ok'; msg.textContent = 'Microphone on. Pluck a string to test it.';
+    learnMicUi();
   } catch (e) {
     msg.className = 'msg err';
     msg.textContent = (e && e.name === 'NotAllowedError')
@@ -1202,6 +1632,7 @@ function disableMic() {
   $('#hearNote').textContent = 'Mic off'; $('#hearCents').textContent = ''; $('#meterFill').style.width = '0';
   $('#micMsg').textContent = '';
   if (V.on) voiceStop();
+  learnMicUi();
 }
 
 function configureAnalyser() {
@@ -1350,10 +1781,11 @@ function micPoll() {
 /* The event a sound at time t is most likely meant for (or the drill card), or null. */
 function targetAt(t) {
   if (D.active) return D.card ? (D.card.chord ? { notes: D.card.notes } : { notes: [D.card] }) : null;
-  if (!S.playing || !S.score) return null;
+  if (!S.playing || !S.score || S.demo) return null;
   const evs = S.score.events;
   if (S.mode === 'wait') return evs[S.waitIdx] || null;
-  const beat = beatAt(t - S.latMs / 1000), tol = tolBeats();
+  if (S.held) return evs[S.held.idx] || null;
+  const beat = beatAt(t - S.latMs / 1000), tol = gradeTol();
   let best = null, bd = Infinity;
   for (let i = Math.max(S.grader.lo, lowerBound(evs, beat - tol)); i < evs.length && evs[i].beat <= beat + tol; i++) {
     const st = S.grader.status[i];
@@ -1379,11 +1811,13 @@ function chordFeedback(r) {
 function onMicChord(c) {
   if (!c.heard.level) return;
   if (D.active) { drillHeardChord(c.heard); return; }
-  if (!S.playing || !S.score) return;
+  if (!S.playing || !S.score || S.demo) return;
+  if (S.learn && promptEcho(c.t)) return; // the strum the app just played for the player
   if (S.mode === 'follow') {
+    if (S.held) { holdChord(c); return; }
     const beat = beatAt(c.t - S.latMs / 1000);
     if (beat < -0.5) return;
-    const r = S.grader.onChord(beat, tolBeats(), (ev) => TC.judgeChord(c.heard, ev.notes));
+    const r = S.grader.onChord(beat, gradeTol(), (ev) => TC.judgeChord(c.heard, ev.notes));
     if (r.result) S.hearChord = { name: r.result.heard, t: performance.now() };
     if (r.type === 'hit') {
       const ms = Math.round(r.delta * 60 / S.bpm * 1000);
@@ -1409,11 +1843,13 @@ function onMicChord(c) {
 const bendText = (b) => (b.ok ? 'Bend ✓ ' + TC.bendLabel(b.want) : b.reached > 0 ? 'Bend short: reached ' + TC.bendLabel(b.reached) + ' of ' + TC.bendLabel(b.want) : 'Bend the note up ' + TC.bendLabel(b.want));
 function onMicNote(n) {
   if (D.active) { if (n.midi != null) drillHeard(n.midi); return; }
-  if (!S.playing || !S.score) return;
+  if (!S.playing || !S.score || S.demo) return;
+  if (S.learn && promptEcho(n.t)) return; // the note the app just played for the player
   if (S.mode === 'follow') {
+    if (S.held) { holdNote(n); return; }
     const beat = beatAt(n.t - S.latMs / 1000);
     if (beat < -0.5) return;
-    const r = S.grader.onNote(beat, n.midi, tolBeats());
+    const r = S.grader.onNote(beat, n.midi, gradeTol());
     if (r.type === 'none') return; // a hit with no clear pitch, not meant for a muted note
     if (r.type === 'hit') {
       const ms = Math.round(r.delta * 60 / S.bpm * 1000);
@@ -1980,6 +2416,12 @@ function drawStage() {
       g.fillStyle = fill; g.fill(); g.strokeStyle = stroke; g.lineWidth = lw;
       if (nt.ghost) g.setLineDash([3, 2]); // ghost note: a dashed outline
       g.stroke(); g.setLineDash([]);
+      if (S.held && i === S.held.idx) { // the note the tab is waiting on: a ring that breathes
+        const k = reduceMotion.matches ? 0.6 : 0.5 + 0.5 * Math.sin(performance.now() / 170), pad = 4 + 2.5 * k;
+        g.save(); g.strokeStyle = C.accent; g.globalAlpha = 0.3 + 0.55 * k; g.lineWidth = 2;
+        rr(g, x - bw / 2 - pad, y - bh / 2 - pad, bw + 2 * pad, bh + 2 * pad, 7 + pad); g.stroke();
+        g.restore();
+      }
       g.font = (nt.harm || nt.ghost ? '600 13px ' : '600 15px ') + MONO; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillStyle = (nt.dead || nt.ghost) && st !== 'hit' ? C.muted : txt; g.fillText(label, x, y + 0.5);
       // marks around the note
@@ -2035,6 +2477,7 @@ function drawStage() {
     g.fillStyle = C.muted; g.font = '500 12px ' + MONO; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
     g.fillText(S.mic.on ? 'Waiting for the highlighted note…' : 'Enable the microphone to use wait mode', playX + 12, h - 8);
   }
+  if (S.learn) drawLearn(g, w, h, C, playX);
   if (S.endless && inFocus()) { // the run's score, since the stats card is hidden in this view
     g.font = '600 12px ' + MONO; g.textAlign = 'right'; g.textBaseline = 'alphabetic'; g.fillStyle = C.muted;
     g.fillText(S.end.hits + ' hits · streak ' + S.end.streak, w - 10, top - 38);
@@ -2049,9 +2492,56 @@ function drawStage() {
   fxFront(FX, g, dark);
 }
 
+/* Learn, on the stage: what to play next (or that the tab is waiting), and the result of the last run. */
+function drawLearn(g, w, h, C, playX) {
+  const evs = S.score.events;
+  let txt = '', col = C.muted;
+  if (S.demo) txt = 'Listen: this is how it goes';
+  else if (S.held) {
+    const e = evs[S.held.idx];
+    txt = 'Your turn: ' + (L.help.finger ? learnHint(e) : 'play the highlighted ' + (TC.isChord(e) ? 'chord' : 'note'));
+    col = C.accent;
+  } else if (L.help.finger && !L.result) {
+    const e = evs[curIndex()];
+    if (e) txt = (S.playing ? 'Next: ' : 'First: ') + learnHint(e);
+  }
+  if (txt) {
+    let size = 13;
+    g.font = '600 ' + size + 'px ' + MONO; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    let x = playX + 14, tw = g.measureText(txt).width;
+    if (tw > w - x - 10) { // narrow stage: start further left, then shrink
+      x = 32;
+      if (tw > w - x - 10) { size = Math.max(9, (size * (w - x - 10)) / tw); g.font = '600 ' + size + 'px ' + MONO; tw = g.measureText(txt).width; }
+    }
+    g.fillStyle = C.stage; g.globalAlpha = 0.9; rr(g, x - 6, h - 9 - size - 3, tw + 12, size + 9, 6); g.fill(); g.globalAlpha = 1; // over the bar numbers
+    g.fillStyle = col; g.fillText(txt, x, h - 8);
+  }
+  const r = L.result;
+  if (r && !S.playing) {
+    const cw = Math.min(w - 24, 340), ch = 104, cx = (w - cw) / 2, cy = Math.max(6, (h - ch) / 2 - 6);
+    g.save();
+    g.shadowColor = 'rgba(0, 0, 0, .2)'; g.shadowBlur = 18;
+    g.fillStyle = C.pill; rr(g, cx, cy, cw, ch, 12); g.fill();
+    g.shadowBlur = 0; g.strokeStyle = C.line; g.lineWidth = 1; g.stroke();
+    for (let k = 0; k < 3; k++) {
+      const sx = w / 2 + (k - 1) * 38, sy = cy + 28, R = 14;
+      g.beginPath();
+      for (let j = 0; j < 10; j++) { const rr2 = j % 2 ? R * 0.45 : R, a = -Math.PI / 2 + (j * Math.PI) / 5; g.lineTo(sx + rr2 * Math.cos(a), sy + rr2 * Math.sin(a)); }
+      g.closePath();
+      if (k < r.stars) { g.fillStyle = C.accent; g.fill(); } else { g.strokeStyle = C.line2; g.lineWidth = 1.6; g.lineJoin = 'round'; g.stroke(); }
+    }
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.font = '700 18px ' + DISPLAY; g.fillStyle = C.fg;
+    g.fillText(!r.passed ? 'Not quite yet' : r.stars === 3 ? 'Perfect!' : 'Level passed', w / 2, cy + 70);
+    g.font = '500 12px ' + MONO; g.fillStyle = C.muted;
+    g.fillText(r.hit + ' of ' + r.total + ' notes' + (r.passed ? (r.waited ? ' · with Wait for me' : ' · in time') : ' · ' + r.need + ' to pass'), w / 2, cy + 90);
+    g.restore();
+  }
+}
+
 function drawFret() {
   const cv = $('#fret');
-  if (!$('#showFret').checked || inFocus()) return;
+  if (!fretOn() || inFocus()) return;
   const { g, w, h } = sizeCanvas(cv);
   const C = colors, sc = S.score;
   g.clearRect(0, 0, w, h);
@@ -2147,6 +2637,7 @@ function frame() {
   if (S.score) {
     if (S.playing && S.mode === 'follow') {
       S.beatNow = beatAt(now);
+      if (S.learn && S.hold && !S.demo) holdStep(now);
       ensureEndless();
       trackKey();
       if (loopActive()) {
@@ -2159,12 +2650,14 @@ function frame() {
           S.grader.reset(a, b);
         }
       } else if (S.beatNow >= S.score.totalBeats + 0.5) {
-        finishPass(true);
+        if (S.demo) endDemo(true);
+        else if (S.learn) learnEnd();
+        else finishPass(true);
         S.playing = false; setPlayUi();
         S.cursor = 0; S.beatNow = 0;
         fxReset(FX);
       }
-      if (S.playing && S.mic.on && S.beatNow > 0) {
+      if (S.playing && S.mic.on && S.beatNow > 0 && !S.demo && !(S.learn && S.hold)) { // a waiting tab misses nothing
         const decideDelay = Math.max(INST().decide, S.inst === 'guitar' ? CHORD_DECIDE : 0, BEND_DECIDE);
         const missed = S.grader.sweep(beatAt(now - S.latMs / 1000 - decideDelay - 0.03), tolBeats());
         if (missed.length) fxMiss(FX);
@@ -2175,6 +2668,10 @@ function frame() {
       S.beatNow += (tgt - S.beatNow) * 0.2;
       if (Math.abs(tgt - S.beatNow) < 0.002) S.beatNow = tgt;
     } else if (!S.playing) S.beatNow = S.cursor;
+    if (S.learn) { // offer to skip a note the tab has waited on for a while
+      const sk = !!(S.held && S.playing && now - S.held.since > SKIP_AFTER);
+      if (sk !== L.skipShown) { L.skipShown = sk; $('#skipNote').hidden = !sk; }
+    }
     drawStage();
     drawFret();
   }
@@ -2472,7 +2969,7 @@ function setInstrument(id) {
   if (S.techsReady && id !== S.inst) S.techsBy[S.inst] = techList(); // keep each instrument's technique choice
   S.inst = id;
   applyTechChips(); S.techsReady = true;
-  document.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.inst === id)));
+  document.querySelectorAll('#instSeg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.inst === id)));
   $('#tabText').placeholder = PLACEHOLDER[id];
   fillSamples();
   buildStringChips();
@@ -2505,12 +3002,28 @@ function restoreSong() {
   }
   loadSample(r && SAMPLES[r.sample] && SAMPLES[r.sample].inst === S.inst ? r.sample : defaultSample(S.inst));
 }
+/* Guitar and Bass share the tab view; Voice is its own page (S.inst keeps the last instrument). */
+function setView(view) {
+  const v = view === 'voice';
+  if (v && !document.body.classList.contains('voiceview')) {
+    if (D.active) stopDrill();
+    if (S.playing) pause();
+    if (inFocus()) setFocus(false);
+  }
+  document.body.classList.toggle('voiceview', v);
+  document.querySelectorAll('#instSeg button').forEach((b) => b.setAttribute('aria-pressed', String(v ? b.dataset.inst === 'voice' : b.dataset.inst === S.inst)));
+  syncAppSeg();
+}
 function switchInstrument(id) {
+  if (id === 'voice') { setView('voice'); return; }
+  setView('tab');
   if (id === S.inst) return;
   if (D.active) stopDrill();
+  if (S.learn) learnHalt();
   S.playing = false; setPlayUi();
   setInstrument(id);
-  if (S.endless) { recordEndless(); resetEndless(); }
+  if (S.learn) learnOpen(L.cur[id]); // that instrument's course, where it was left
+  else if (S.endless) { recordEndless(); resetEndless(); }
   else restoreSong();
   saveSettings();
 }
@@ -2664,6 +3177,11 @@ function init() {
     if (saved.zoom) $('#zoom').value = saved.zoom;
     if (saved.fx != null) $('#fxOn').checked = saved.fx;
     ['trStep', 'trTarget', 'trAcc', 'dMin', 'dMax'].forEach((k) => { if (saved[k]) $('#' + k).value = saved[k]; });
+    const lp = saved.learn;
+    if (lp && typeof lp === 'object') {
+      if (lp.progress && typeof lp.progress === 'object') ['guitar', 'bass'].forEach((k) => { if (lp.progress[k] && typeof lp.progress[k] === 'object') L.progress[k] = lp.progress[k]; });
+      if (lp.cur && typeof lp.cur === 'object') L.cur = lp.cur;
+    }
   }
 
   if (!(saved && saved.zoom) && window.innerWidth < 560) $('#zoom').value = 80; // narrow screen: fit more beats
@@ -2684,7 +3202,10 @@ function init() {
   restoreSong();
   S.bpm = Number($('#bpm').value) || S.bpm;
   S.mode = $('#mode').value === 'wait' ? 'wait' : 'follow';
-  if ($('#mode').value === 'endless') applyMode();
+  // Learn is where the app opens, unless Sandbox was the last one used
+  if (!(saved && saved.view === 'sandbox')) enterLearn();
+  else if ($('#mode').value === 'endless') applyMode();
+  syncAppSeg(); syncFret();
 
   sel.addEventListener('change', () => {
     if (sel.value === 'custom') return;
@@ -2707,12 +3228,13 @@ function init() {
       m.textContent = 'No tab found. Paste six lines for guitar (e B G D A E) or four for bass (G D A E), highest string first, like  G|---0---3---|';
     }
   });
-  document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => switchInstrument(b.dataset.inst)));
+  document.querySelectorAll('#instSeg button').forEach((b) => b.addEventListener('click', () => switchInstrument(b.dataset.inst)));
+  document.querySelectorAll('#appSeg button').forEach((b) => b.addEventListener('click', () => setAppMode(b.dataset.app)));
   $('#dpb').addEventListener('change', () => { if (S.score && S.score.source === 'ascii') $('#loadTab').click(); });
   $('#gpFile').addEventListener('change', (e) => { if (e.target.files[0]) importGp(e.target.files[0]); });
   $('#trackSel').addEventListener('change', (e) => useGpTrack(Number(e.target.value)));
 
-  $('#playBtn').addEventListener('click', () => (S.playing ? pause() : play()));
+  $('#playBtn').addEventListener('click', togglePlay);
   $('#restartBtn').addEventListener('click', restart);
   $('#mode').addEventListener('change', applyMode);
   $('#bpm').addEventListener('input', (e) => { setBpm(Number(e.target.value), true); saveSettings(); });
@@ -2724,7 +3246,7 @@ function init() {
     if (S.playing && S.mode === 'follow') S.nextEv = lowerBound(S.score.events, Math.max(0, beatAt(ctx.currentTime)));
     if (S.listen && S.mic.on) $('#micMsg').textContent = 'Use headphones while “Hear the tab” is on, or the mic will grade the speaker.';
   });
-  $('#showFret').addEventListener('change', (e) => { $('#fret').style.display = e.target.checked ? 'block' : 'none'; });
+  $('#showFret').addEventListener('change', syncFret);
 
   $('#loopOn').addEventListener('change', (e) => { S.loopOn = e.target.checked; });
   const loopIn = () => { S.loopFrom = Number($('#loopFrom').value) || 1; S.loopTo = Number($('#loopTo').value) || 1; if (S.loopTo < S.loopFrom) { S.loopTo = S.loopFrom; $('#loopTo').value = S.loopTo; } if (S.score && !S.playing) S.cursor = loopActive() ? loopRange()[0] : 0; };
@@ -2760,11 +3282,32 @@ function init() {
     $('#endHarmony').value = 'key';
     sel.value = key.id;
     sel.dispatchEvent(new Event('change'));
+    if (S.learn) setAppMode('sandbox'); // Endless lives in Sandbox
+    setView('tab');
     showTab('drill');
     $('#endKey').scrollIntoView({ block: 'center', behavior: 'smooth' });
     $('#voiceMsg').className = 'msg ok'; $('#voiceMsg').textContent = 'Endless mode is set to ' + key.label + '.';
   });
   document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+  $('#lStart').addEventListener('click', learnStart);
+  $('#lListen').addEventListener('click', learnDemo);
+  $('#lAgain').addEventListener('click', learnStart);
+  $('#lInTime').addEventListener('click', () => { setHelp('wait', false); learnStart(); });
+  $('#lNext').addEventListener('click', () => {
+    const lvs = lessonLevels(), i = lvs.findIndex((x) => x.id === L.level.id);
+    if (lvs[i + 1]) learnOpen(lvs[i + 1].id);
+  });
+  $('#lMicBtn').addEventListener('click', enableMic);
+  $('#skipNote').addEventListener('click', learnSkip);
+  for (const k in HELP_IDS) $(HELP_IDS[k]).addEventListener('change', (e) => setHelp(k, e.target.checked));
+  $('#lMap').addEventListener('click', (e) => {
+    const b = e.target.closest('.lvlbtn');
+    if (!b || b.disabled) return;
+    learnOpen(b.dataset.id);
+    if (window.innerWidth < 960) $('#lvl').scrollIntoView({ block: 'start', behavior: 'smooth' }); // the card sits under the tab
+  });
+  ['#lRule1', '#lRule2', '#lRule3'].forEach((id, k) => { $(id).innerHTML = starsHtml(k + 1); $(id).setAttribute('aria-label', (k + 1) + ' of 3 stars'); });
 
   $('#drillBtn').addEventListener('click', () => (D.active ? stopDrill() : startDrill()));
   $('#skipCard').addEventListener('click', () => { if (D.active) { drillFail(); D.total++; D.streak = 0; drillStats(); cardInfo(true); D.lock = true; setTimeout(() => D.active && nextCard(), 700); } });
@@ -2782,7 +3325,8 @@ function init() {
   window.addEventListener('keydown', (e) => {
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'checkbox' && e.target.type !== 'range') return;
     if (e.target.tagName === 'BUTTON' && e.code === 'Space') return;
-    if (e.code === 'Space') { e.preventDefault(); S.playing ? pause() : play(); }
+    if (document.body.classList.contains('voiceview')) return;
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
     else if (e.key === 'r' || e.key === 'R') restart();
     else if (e.key === 'ArrowRight' && e.target.type !== 'range') jumpBar(1);
     else if (e.key === 'ArrowLeft' && e.target.type !== 'range') jumpBar(-1);
@@ -2793,7 +3337,7 @@ function init() {
   document.addEventListener('visibilitychange', () => { if (document.hidden && S.playing) pause(); });
   drawCard();
   $('#focusBtn').addEventListener('click', () => setFocus(!inFocus()));
-  $('#stage').addEventListener('click', () => { if (inFocus()) (S.playing ? pause() : play()); }); // tap the tab to play / pause
+  $('#stage').addEventListener('click', () => { if (inFocus()) togglePlay(); }); // tap the tab to play / pause
   let wasFs = false;
   document.addEventListener('fullscreenchange', () => { if (wasFs && !document.fullscreenElement && inFocus()) setFocus(false); wasFs = !!document.fullscreenElement; });
   document.addEventListener('visibilitychange', keepAwake);
